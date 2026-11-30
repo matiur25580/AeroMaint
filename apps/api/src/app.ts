@@ -10,6 +10,7 @@ import { authRouter } from './routes/auth.routes.js';
 import { healthRouter } from './routes/health.routes.js';
 import { fleetRouter } from './routes/fleet.routes.js';
 import { organizationRouter } from './routes/organization.routes.js';
+import { maintenanceRouter } from './routes/maintenance.routes.js';
 
 export const app = express();
 
@@ -47,5 +48,6 @@ app.use('/api/v1/health', healthRouter);
 app.use('/api/v1/auth', authRateLimit, authRouter);
 app.use('/api/v1/organizations', organizationRouter);
 app.use('/api/v1/fleet', fleetRouter);
+app.use('/api/v1/maintenance', maintenanceRouter);
 app.use(notFoundHandler);
 app.use(errorHandler);
