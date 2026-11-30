@@ -11,7 +11,13 @@ import { calculateMaintenanceDue } from '../services/maintenance-planning.servic
 
 export const maintenanceRouter = Router();
 
-const objectIdSchema = z.string().regex(/^[a-f\\d]{24}$/i, 'A valid record ID is required.');
+function escapeRegex(value: string): string {
+  return value.replace(/[.*+?^${}()|[\\]\\]/g, '\\export const maintenanceRouter = Router();
+
+');
+}
+
+const objectIdSchema = z.string().regex(/^[a-f\d]{24}$/i, 'A valid record ID is required.');
 const assetTypes = ['aircraft', 'component'] as const;
 
 const programCreateSchema = z.object({
@@ -97,8 +103,8 @@ maintenanceRouter.get('/programs', requirePermission('maintenance:read'), async 
   if (status) filter.status = status;
   if (assetType) filter.assetType = assetType;
   if (search) {
-    const escaped = search.replace(/[.*+?^${}()|[\\]\\\\]/g, '\\\\    const regex = new RegExp(search.replace(/[.*+?^${}()|[\\]\\\\]/g, '\\\\$&'), 'i');');
-    const regex = new RegExp(escaped, 'i');
+    const regex = new RegExp(escapeRegex(search), 'i');
+
     filter.$or = [{ code: regex }, { name: regex }, { description: regex }];
   }
   const [items, total] = await Promise.all([
