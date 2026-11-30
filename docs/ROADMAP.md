@@ -47,7 +47,16 @@ Milestones are intentionally incremental. A capability is complete only after im
 
 ## Milestone 4 — Maintenance planning and work execution
 
-- Maintenance programs and due-item calculations
+- [x] Tenant-scoped maintenance program records and management permission
+- [x] Calendar, hour, and cycle due-item calculation using server-derived usage baselines
+- [x] Due-item snapshots with source update and calculation timestamps
+- [x] Versioned inspection templates with typed response validation
+- [x] Tenant-scoped inspection execution, required-answer submission, and finding lifecycle
+- [x] Tenant-scoped work-order creation and asset/due-item validation
+- [x] Technician assignment and task execution tracking
+- [x] Independent review, approval/rejection, and close-out transitions
+- [x] Work-order event history and tenant/role integration coverage
+- [ ] Evidence metadata and controlled file-storage integration
 - Inspection templates and findings
 - Work orders, assignments, approvals, and status transitions
 - Evidence metadata and controlled file-storage integration
