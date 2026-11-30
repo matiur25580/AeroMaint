@@ -4,9 +4,16 @@ type AuthMode = 'login' | 'register';
 interface Session {
   accessToken: string;
   user: { id: string; name: string; email: string };
-  organization: { id: string; name?: string; slug?: string };
+  organization: { id: string; name: string; slug: string };
   role: string;
-  permissions?: string[];
+  permissions: string[];
+}
+interface OrganizationMembership {
+  membershipId: string;
+  organization: { id: string; name: string; slug: string };
+  role: string;
+  status: string;
+  active: boolean;
 }
 interface ApiResponse<T> {
   data?: T;
@@ -32,11 +39,23 @@ async function loadProfile(accessToken: string): Promise<Session> {
   return { accessToken, ...payload.data };
 }
 
+async function loadOrganizations(accessToken: string): Promise<OrganizationMembership[]> {
+  const response = await fetch('/api/v1/organizations', {
+    headers: { Authorization: 'Bearer ' + accessToken },
+    credentials: 'include',
+  });
+  const payload = (await response.json()) as ApiResponse<OrganizationMembership[]>;
+  if (!response.ok || !payload.data) throw new Error(payload.error?.message ?? 'Unable to load organization memberships.');
+  return payload.data;
+}
+
 function App() {
   const [mode, setMode] = useState<AuthMode>('register');
   const [session, setSession] = useState<Session | null>(null);
+  const [organizations, setOrganizations] = useState<OrganizationMembership[]>([]);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
+  const [switching, setSwitching] = useState(false);
   const [error, setError] = useState('');
   const [form, setForm] = useState({ name: '', email: '', password: '', organizationName: '' });
 
@@ -46,10 +65,17 @@ function App() {
       .then(async (response) => {
         const payload = (await response.json()) as ApiResponse<{ accessToken: string }>;
         if (!response.ok || !payload.data?.accessToken) return null;
-        return loadProfile(payload.data.accessToken);
+        const [profile, memberships] = await Promise.all([
+          loadProfile(payload.data.accessToken),
+          loadOrganizations(payload.data.accessToken),
+        ]);
+        return { profile, memberships };
       })
-      .then((nextSession) => {
-        if (active && nextSession) setSession(nextSession);
+      .then((result) => {
+        if (active && result) {
+          setSession(result.profile);
+          setOrganizations(result.memberships);
+        }
       })
       .catch(() => undefined)
       .finally(() => {
@@ -75,7 +101,12 @@ function App() {
       if (!response.ok || !payload.data?.accessToken) {
         throw new Error(payload.error?.message ?? 'Authentication failed. Please try again.');
       }
-      setSession(await loadProfile(payload.data.accessToken));
+      const [profile, memberships] = await Promise.all([
+        loadProfile(payload.data.accessToken),
+        loadOrganizations(payload.data.accessToken),
+      ]);
+      setSession(profile);
+      setOrganizations(memberships);
     } catch (authError) {
       setError(authError instanceof Error ? authError.message : 'Unable to authenticate.');
     } finally {
@@ -83,9 +114,41 @@ function App() {
     }
   }
 
+  async function switchOrganization(organizationId: string) {
+    if (!session || organizationId === session.organization.id) return;
+    setSwitching(true);
+    setError('');
+    try {
+      const response = await fetch('/api/v1/auth/switch-organization', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: 'Bearer ' + session.accessToken,
+        },
+        credentials: 'include',
+        body: JSON.stringify({ organizationId }),
+      });
+      const payload = (await response.json()) as ApiResponse<{ accessToken: string }>;
+      if (!response.ok || !payload.data?.accessToken) {
+        throw new Error(payload.error?.message ?? 'Unable to switch organization.');
+      }
+      const [profile, memberships] = await Promise.all([
+        loadProfile(payload.data.accessToken),
+        loadOrganizations(payload.data.accessToken),
+      ]);
+      setSession(profile);
+      setOrganizations(memberships);
+    } catch (switchError) {
+      setError(switchError instanceof Error ? switchError.message : 'Unable to switch organization.');
+    } finally {
+      setSwitching(false);
+    }
+  }
+
   async function signOut() {
     await fetch('/api/v1/auth/logout', { method: 'POST', credentials: 'include' });
     setSession(null);
+    setOrganizations([]);
     setMode('login');
   }
 
@@ -147,15 +210,23 @@ function App() {
             <h1>Clarity across every<br />maintenance operation.</h1>
             <p>A unified operational foundation for aircraft records, maintenance planning, inspections, work orders, and traceable decisions.</p>
             <div className="hero-foot">
-              <span>{session.organization.name ?? 'Your organization'}</span><span className="hero-divider" />
+              <span>{session.organization.name}</span><span className="hero-divider" />
               <span>{session.role.replaceAll('_', ' ')}</span><span className="hero-divider" />
               <span>Secure organization session</span>
             </div>
           </section>
           <section className="workspace-banner">
-            <div><span className="eyebrow">ACTIVE ORGANIZATION</span><strong>{session.organization.name ?? session.organization.slug}</strong><small>{session.user.name} · {session.user.email}</small></div>
-            <span className="role-pill">{session.role.replaceAll('_', ' ')}</span>
+            <div><span className="eyebrow">ACTIVE ORGANIZATION</span><strong>{session.organization.name}</strong><small>{session.user.name} · {session.user.email}</small></div>
+            <div className="organization-switcher">
+              <label htmlFor="organization-switch">Workspace</label>
+              <select id="organization-switch" value={session.organization.id} disabled={switching} onChange={(event) => void switchOrganization(event.target.value)}>
+                {organizations.map((membership) => (
+                  <option key={membership.membershipId} value={membership.organization.id}>{membership.organization.name} · {membership.role.replaceAll('_', ' ')}</option>
+                ))}
+              </select>
+            </div>
           </section>
+          {error && <p className="auth-error workspace-error" role="alert">{error}</p>}
           <section className="section-heading">
             <div><div className="eyebrow">PRODUCT MODULES</div><h2>Operational domains</h2></div>
             <span className="section-note">ROADMAP PREVIEW</span>
