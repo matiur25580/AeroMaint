@@ -1,4 +1,4 @@
-import { Schema, model, models, type InferSchemaType } from 'mongoose';
+import { Schema, model, models, type InferSchemaType, type Model } from 'mongoose';
 
 const organizationSchema = new Schema(
   {
@@ -10,4 +10,4 @@ const organizationSchema = new Schema(
 );
 
 export type OrganizationDocument = InferSchemaType<typeof organizationSchema>;
-export const Organization = models.Organization ?? model('Organization', organizationSchema);
+export const Organization = (models.Organization as Model<OrganizationDocument> | undefined) ?? model<OrganizationDocument>('Organization', organizationSchema);
