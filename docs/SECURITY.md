@@ -31,7 +31,7 @@ Set a unique random ACCESS_TOKEN_SECRET of at least 32 characters in production.
 
 ## Required before production
 
-- Add database-backed integration tests for registration rollback, refresh rotation/replay, logout revocation, and cross-tenant access denial.
+- Expand database-backed integration tests to cover failure injection for registration rollback and refresh-session persistence errors.
 - Add CSRF defense appropriate to the final deployment topology and trusted-origin policy.
 - Add request correlation IDs, structured redacted logs, and security event monitoring.
 - Add dependency scanning, secret scanning, and container image scanning.
