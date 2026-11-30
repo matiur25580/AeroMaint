@@ -1,5 +1,6 @@
 import { Router, type Response } from 'express';
 import { z } from 'zod';
+import { authenticate } from '../middleware/authenticate.js';
 import { requirePermission } from '../middleware/authorize.js';
 import { Aircraft } from '../models/aircraft.model.js';
 import { Component } from '../models/component.model.js';
@@ -81,13 +82,7 @@ function duplicateConflict(response: Response, message: string) {
   response.status(409).json({ error: { code: 'DUPLICATE_RECORD', message } });
 }
 
-fleetRouter.use((request, response, next) => {
-  if (!request.auth) {
-    response.status(401).json({ error: { code: 'AUTHENTICATION_REQUIRED', message: 'Sign in is required.' } });
-    return;
-  }
-  next();
-});
+fleetRouter.use(authenticate);
 
 fleetRouter.get('/aircraft', requirePermission('fleet:read'), async (request, response) => {
   const auth = request.auth;
