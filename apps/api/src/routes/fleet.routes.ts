@@ -71,7 +71,7 @@ const componentListQuerySchema = z.object({
 });
 
 function escapeRegex(value: string): string {
-  return value.replace(/[.*+?^\${}()|[\]\\]/g, '\\$&');
+  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\value.replace(/[.*+?^\${}()|[\]\\]/g, '\\$&')');
 }
 
 function badRequest(response: Response, message: string, details?: unknown) {
