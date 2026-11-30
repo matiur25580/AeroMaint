@@ -50,7 +50,9 @@ Milestones are intentionally incremental. A capability is complete only after im
 - [x] Tenant-scoped maintenance program records and management permission
 - [x] Calendar, hour, and cycle due-item calculation using server-derived usage baselines
 - [x] Due-item snapshots with source update and calculation timestamps
-- [ ] Inspection templates and findings
+- [x] Versioned inspection templates with typed response validation
+- [x] Tenant-scoped inspection execution, required-answer submission, and finding lifecycle
+- [ ] Work orders, technician assignments, approval and close-out
 - Inspection templates and findings
 - Work orders, assignments, approvals, and status transitions
 - Evidence metadata and controlled file-storage integration
