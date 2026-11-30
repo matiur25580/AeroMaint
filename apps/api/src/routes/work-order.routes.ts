@@ -7,7 +7,7 @@ import { Aircraft } from '../models/aircraft.model.js';
 import { Component } from '../models/component.model.js';
 import { MaintenanceDueItem } from '../models/maintenance-due-item.model.js';
 import { Membership } from '../models/membership.model.js';
-import { WorkOrder } from '../models/work-order.model.js';
+import { WorkOrder, type WorkOrderDocument } from '../models/work-order.model.js';
 
 export const workOrderRouter = Router();
 
@@ -45,11 +45,13 @@ function badRequest(response: Response, message: string, details?: unknown) {
 function notFound(response: Response) {
   response.status(404).json({ error: { code: 'WORK_ORDER_NOT_FOUND', message: 'Work order not found in this organization.' } });
 }
-function serialize(order: any) {
-  const value = typeof order.toObject === 'function' ? order.toObject() : order;
+function serialize(order: mongoose.HydratedDocument<WorkOrderDocument> | Record<string, unknown>) {
+  const value: Record<string, unknown> = 'toObject' in order && typeof order.toObject === 'function'
+    ? order.toObject() as Record<string, unknown>
+    : order;
   return { ...value, id: String(value._id), organizationId: undefined, assetId: String(value.assetId), assignedTo: value.assignedTo ? String(value.assignedTo) : null, createdBy: String(value.createdBy) };
 }
-function addEvent(order: any, actorId: string, type: string, details = '', fromStatus: string | null = null, toStatus: string | null = null) {
+function addEvent(order: mongoose.HydratedDocument<WorkOrderDocument>, actorId: string, type: string, details = '', fromStatus: string | null = null, toStatus: string | null = null) {
   order.events.push({ actorId: new mongoose.Types.ObjectId(actorId), type, details, fromStatus, toStatus, createdAt: new Date() });
 }
 
