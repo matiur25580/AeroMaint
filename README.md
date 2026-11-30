@@ -47,7 +47,7 @@ AeroMaint/
 ### Install
 
 ```bash
-npm install
+npm ci
 cp apps/api/.env.example apps/api/.env
 ```
 

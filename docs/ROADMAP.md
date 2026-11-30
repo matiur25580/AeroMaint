@@ -1,0 +1,60 @@
+# Product Roadmap
+
+Milestones are intentionally incremental. A capability is complete only after implementation, automated tests, documentation, and review.
+
+## Milestone 1 — Enterprise foundation
+
+- [x] npm-workspaces monorepo
+- [x] React + TypeScript + Vite application shell
+- [x] Express + TypeScript API
+- [x] MongoDB/Mongoose connection boundary
+- [x] Zod environment validation
+- [x] Centralized 404 and error handling
+- [x] Security middleware baseline
+- [x] API liveness endpoint
+- [x] Docker Compose development/runtime stack
+- [x] API smoke tests
+- [x] GitHub Actions CI baseline
+- [ ] Execute install, typecheck, lint, test, and Docker build in a real environment
+
+## Milestone 2 — Identity and organization tenancy
+
+- Organization registration and membership
+- Password hashing and secure session lifecycle
+- Access-token verification and refresh-token rotation
+- Organization-scoped RBAC and permission policies
+- Protected frontend routes and session management
+- Tenant-isolation and authorization tests
+
+## Milestone 3 — Aircraft and component registry
+
+- Tenant-scoped aircraft and component records
+- Unique tail-number and component identity constraints
+- Aircraft lifecycle and operational status
+- Maintenance configuration and traceable history
+- Search, filters, sorting, and pagination
+
+## Milestone 4 — Maintenance planning and work execution
+
+- Maintenance programs and due-item calculations
+- Inspection templates and findings
+- Work orders, assignments, approvals, and status transitions
+- Evidence metadata and controlled file-storage integration
+
+## Milestone 5 — Parts and procurement
+
+- Part master and inventory locations
+- Stock movement and traceability
+- Supplier records and purchase orders
+- Receiving and issue workflows
+
+## Milestone 6 — Audit, reporting, and operational intelligence
+
+- Append-only audit events
+- Operational dashboards and exportable reports
+- Notifications and escalation rules
+- Performance, observability, backup, and security hardening
+
+## Explicit non-goals for the initial milestones
+
+No AI predictions, aircraft telemetry integrations, supplier scraping, aviation regulatory certification, electronic maintenance release, or production-readiness claims will be represented as implemented without dedicated engineering, validation, and domain review.
