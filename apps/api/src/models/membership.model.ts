@@ -1,4 +1,4 @@
-import { Schema, model, models, type InferSchemaType } from 'mongoose';
+import { Schema, model, models, type InferSchemaType, type Model } from 'mongoose';
 import { ROLES } from '../authorization/permissions.js';
 
 const membershipSchema = new Schema(
@@ -14,4 +14,4 @@ const membershipSchema = new Schema(
 membershipSchema.index({ organizationId: 1, userId: 1 }, { unique: true });
 
 export type MembershipDocument = InferSchemaType<typeof membershipSchema>;
-export const Membership = models.Membership ?? model('Membership', membershipSchema);
+export const Membership = (models.Membership as Model<MembershipDocument> | undefined) ?? model<MembershipDocument>('Membership', membershipSchema);
