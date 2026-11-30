@@ -68,3 +68,7 @@ Tests must cover cross-tenant read, update, delete, and list attempts before ten
 ## Operational boundaries
 
 The current health route is a liveness check only. A future readiness endpoint should report dependency health separately. Aviation maintenance data requires qualified domain review, controlled procedures, provenance, and an appropriate regulatory compliance program; this software foundation does not provide those approvals.
+
+## Fleet registry domain
+
+The API mounts the fleet router at `/api/v1/fleet`. `Aircraft` and `Component` are separate tenant-owned MongoDB collections. Both store `organizationId` and have tenant-scoped compound indexes; aircraft tail number and aircraft serial number are unique within an organization, as is component serial number. Route handlers derive tenant identity from `request.auth`, validate payloads with strict Zod schemas, and apply `fleet:read` / `fleet:write` authorization. Component installation and reassignment validate the target aircraft within the same organization. Retire operations are soft lifecycle transitions rather than physical deletion.
