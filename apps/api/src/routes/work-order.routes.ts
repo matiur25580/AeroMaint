@@ -46,9 +46,8 @@ function notFound(response: Response) {
   response.status(404).json({ error: { code: 'WORK_ORDER_NOT_FOUND', message: 'Work order not found in this organization.' } });
 }
 function serialize(order: mongoose.HydratedDocument<WorkOrderDocument> | Record<string, unknown>) {
-  const value: Record<string, unknown> = 'toObject' in order && typeof order.toObject === 'function'
-    ? order.toObject() as Record<string, unknown>
-    : order;
+  const document = order as unknown as { toObject?: () => unknown };
+  const value = (typeof document.toObject === 'function' ? document.toObject() : order) as Record<string, unknown>;
   return { ...value, id: String(value._id), organizationId: undefined, assetId: String(value.assetId), assignedTo: value.assignedTo ? String(value.assignedTo) : null, createdBy: String(value.createdBy) };
 }
 function addEvent(order: mongoose.HydratedDocument<WorkOrderDocument>, actorId: string, type: string, details = '', fromStatus: string | null = null, toStatus: string | null = null) {
