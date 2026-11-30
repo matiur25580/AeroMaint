@@ -6,6 +6,7 @@ on:
     paths:
       - 'package.json'
       - 'apps/**/package.json'
+      - 'apps/api/vitest.config.ts'
       - '.github/workflows/lockfile-bootstrap.yml'
   pull_request:
     branches: [main]
