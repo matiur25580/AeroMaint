@@ -28,6 +28,7 @@ Milestones are intentionally incremental. A capability is complete only after im
 - [x] Active user and membership verification on every protected API request
 - [x] Organization-scoped role/permission policy and member management for existing accounts
 - [x] Protected profile and organization endpoints
+- [x] Secure organization switching with refresh-session rotation
 - [x] Frontend registration, sign-in, session restoration, and sign-out
 - [x] Unit and API guard tests
 - [ ] Execute dependency install, typecheck, lint, tests, and production build in CI
