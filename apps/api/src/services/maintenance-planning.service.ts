@@ -31,11 +31,12 @@ export interface DueCalculationResult {
 export function calculateMaintenanceDue(input: DueCalculationInput): DueCalculationResult {
   const now = input.now ?? new Date();
   const { program } = input;
-  const dueAt = program.intervalDays === null ? null : new Date(input.baselineAt.getTime() + program.intervalDays * 86_400_000);
-  const dueHours =
-    program.intervalHours === null || input.baselineHours === null ? null : input.baselineHours + program.intervalHours;
-  const dueCycles =
-    program.intervalCycles === null || input.baselineCycles === null ? null : input.baselineCycles + program.intervalCycles;
+  const intervalDays = program.intervalDays ?? null;
+  const intervalHours = program.intervalHours ?? null;
+  const intervalCycles = program.intervalCycles ?? null;
+  const dueAt = intervalDays === null ? null : new Date(input.baselineAt.getTime() + intervalDays * 86_400_000);
+  const dueHours = intervalHours === null || input.baselineHours === null ? null : input.baselineHours + intervalHours;
+  const dueCycles = intervalCycles === null || input.baselineCycles === null ? null : input.baselineCycles + intervalCycles;
 
   const overdueByDate = dueAt !== null && now.getTime() >= dueAt.getTime();
   const overdueByHours = dueHours !== null && input.currentHours !== null && input.currentHours >= dueHours;
