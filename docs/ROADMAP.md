@@ -32,7 +32,7 @@ Milestones are intentionally incremental. A capability is complete only after im
 - [x] Frontend registration, sign-in, session restoration, and sign-out
 - [x] Unit and API guard tests
 - [ ] Execute dependency install, typecheck, lint, tests, and production build in CI
-- [ ] Add database-backed integration tests for registration, rotation, revocation, and cross-tenant denial
+- [x] MongoDB-backed integration tests for registration, refresh rotation/replay, logout revocation, cross-tenant denial, organization switching, and role enforcement
 
 ## Milestone 3 — Aircraft and component registry
 
