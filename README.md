@@ -65,6 +65,7 @@ Run npm run typecheck, npm run lint, npm test, and npm run build.
 - POST /api/v1/auth/login authenticates an existing account.
 - POST /api/v1/auth/refresh rotates the HttpOnly refresh session and returns a new short-lived access token.
 - POST /api/v1/auth/logout revokes the current refresh session.
+- POST /api/v1/auth/switch-organization switches to another active membership and rotates the refresh session.
 - GET /api/v1/auth/me returns the authenticated user, active organization, role, and permissions.
 - GET /api/v1/organizations lists the caller's active organization memberships.
 - GET /api/v1/organizations/profile returns the active organization profile.
