@@ -77,6 +77,7 @@ describe('tenant-scoped maintenance planning', () => {
         code: 'A320-600FH',
         name: '600 flight-hour inspection',
         description: 'Scheduled inspection interval for narrow-body aircraft.',
+        status: 'active',
         assetType: 'aircraft',
         aircraftTypes: ['Narrow-body'],
         intervalHours: 600,
@@ -134,7 +135,7 @@ describe('tenant-scoped maintenance planning', () => {
     const program = await request(app)
       .post('/api/v1/maintenance/programs')
       .set(auth(tenantA.accessToken))
-      .send({ code: 'TENANT-A-90D', name: 'Tenant A 90 day check', assetType: 'aircraft', aircraftTypes: ['Narrow-body'], intervalDays: 90 })
+      .send({ code: 'TENANT-A-90D', name: 'Tenant A 90 day check', status: 'active', assetType: 'aircraft', aircraftTypes: ['Narrow-body'], intervalDays: 90 })
       .expect(201);
     await request(app).get('/api/v1/maintenance/programs/' + program.body.data.id).set(auth(tenantB.accessToken)).expect(404);
     const list = await request(app).get('/api/v1/maintenance/programs').set(auth(tenantB.accessToken)).expect(200);
@@ -160,7 +161,7 @@ describe('tenant-scoped maintenance planning', () => {
     await request(app)
       .post('/api/v1/maintenance/programs')
       .set(auth(technicianToken))
-      .send({ code: 'TECH-CHECK', name: 'Technician check', assetType: 'aircraft', aircraftTypes: ['Narrow-body'], intervalDays: 30 })
+      .send({ code: 'TECH-CHECK', name: 'Technician check', status: 'active', assetType: 'aircraft', aircraftTypes: ['Narrow-body'], intervalDays: 30 })
       .expect(403);
     await request(app).get('/api/v1/maintenance/programs').set(auth(technicianToken)).expect(200);
   });
