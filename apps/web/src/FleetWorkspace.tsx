@@ -88,7 +88,7 @@ export function FleetWorkspace({ accessToken, permissions }: FleetWorkspaceProps
   }, [accessToken, page, search]);
 
   useEffect(() => {
-    void loadFleet();
+    void Promise.resolve().then(() => loadFleet());
   }, [loadFleet]);
 
   async function send(path: string, method: string, body?: unknown) {
