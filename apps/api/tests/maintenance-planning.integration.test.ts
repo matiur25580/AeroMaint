@@ -262,7 +262,7 @@ describe('tenant-scoped maintenance planning', () => {
       tasks: [{ title: 'Replace failed lamp', estimatedHours: 1.5 }, { title: 'Perform operational test', estimatedHours: 0.5 }],
     }).expect(201);
     expect(created.body.data.status).toBe('draft');
-    expect(created.body.data.number).toMatch(/^WO-\\d{4}-[A-F0-9]{24}$/);
+    expect(created.body.data.number).toMatch(/^WO-\d{4}-[A-F0-9]{24}$/);
     const id = created.body.data.id as string;
 
     await request(app).post('/api/v1/work-orders/' + id + '/open').set(auth(owner.accessToken)).expect(200);
