@@ -169,4 +169,69 @@ describe('tenant-scoped maintenance planning', () => {
       .expect(403);
     await request(app).get('/api/v1/maintenance/programs').set(auth(technicianToken)).expect(200);
   });
+
+  it('runs a versioned inspection and records findings against the inspected asset', async () => {
+    const owner = await register('inspection-owner@aeromaint.test', 'Inspection Operations');
+    const aircraft = await request(app).post('/api/v1/fleet/aircraft').set(auth(owner.accessToken)).send(aircraftPayload).expect(201);
+    const template = await request(app).post('/api/v1/inspections/templates').set(auth(owner.accessToken)).send({
+      code: 'A320-WALKAROUND', name: 'A320 walkaround inspection', assetType: 'aircraft', status: 'active',
+      questions: [
+        { key: 'lights', label: 'Are exterior lights serviceable?', responseType: 'pass_fail', required: true },
+        { key: 'tire_pressure', label: 'Record tire pressure', responseType: 'number', required: true, minValue: 10, maxValue: 300 },
+      ],
+    }).expect(201);
+    const inspection = await request(app).post('/api/v1/inspections').set(auth(owner.accessToken))
+      .send({ templateId: template.body.data.id, assetType: 'aircraft', assetId: aircraft.body.data.id }).expect(201);
+    expect(inspection.body.data.templateRevision).toBe(1);
+    await request(app).post('/api/v1/inspections/' + inspection.body.data.id + '/submit').set(auth(owner.accessToken)).expect(400);
+    await request(app).patch('/api/v1/inspections/' + inspection.body.data.id + '/responses').set(auth(owner.accessToken)).send({
+      responses: [
+        { questionKey: 'lights', value: false, comment: 'Left wing light not operating' },
+        { questionKey: 'tire_pressure', value: 185 },
+      ],
+    }).expect(200);
+    const submitted = await request(app).post('/api/v1/inspections/' + inspection.body.data.id + '/submit').set(auth(owner.accessToken)).expect(200);
+    expect(submitted.body.data.status).toBe('submitted');
+    const finding = await request(app).post('/api/v1/inspections/' + inspection.body.data.id + '/findings').set(auth(owner.accessToken))
+      .send({ title: 'Left wing light inoperative', description: 'Exterior navigation light did not illuminate during inspection.', severity: 'medium' }).expect(201);
+    expect(finding.body.data.assetId).toBe(aircraft.body.data.id);
+    const resolved = await request(app).patch('/api/v1/inspections/findings/' + finding.body.data.id).set(auth(owner.accessToken))
+      .send({ status: 'resolved', correctiveAction: 'Replaced lamp and completed operational check.' }).expect(200);
+    expect(resolved.body.data.status).toBe('resolved');
+    expect(resolved.body.data.resolvedAt).toBeTruthy();
+  });
+
+  it('enforces tenant boundaries for inspection templates and inspections', async () => {
+    const tenantA = await register('inspection-tenant-a@aeromaint.test', 'Inspection Tenant A');
+    const tenantB = await register('inspection-tenant-b@aeromaint.test', 'Inspection Tenant B');
+    const aircraft = await request(app).post('/api/v1/fleet/aircraft').set(auth(tenantA.accessToken)).send(aircraftPayload).expect(201);
+    const template = await request(app).post('/api/v1/inspections/templates').set(auth(tenantA.accessToken)).send({
+      code: 'TENANT-A-INSPECT', name: 'Tenant A inspection', assetType: 'aircraft', status: 'active',
+      questions: [{ key: 'check', label: 'Perform check', responseType: 'pass_fail' }],
+    }).expect(201);
+    const inspection = await request(app).post('/api/v1/inspections').set(auth(tenantA.accessToken))
+      .send({ templateId: template.body.data.id, assetType: 'aircraft', assetId: aircraft.body.data.id }).expect(201);
+    await request(app).patch('/api/v1/inspections/' + inspection.body.data.id + '/responses').set(auth(tenantB.accessToken))
+      .send({ responses: [] }).expect(404);
+    const templates = await request(app).get('/api/v1/inspections/templates').set(auth(tenantB.accessToken)).expect(200);
+    expect(templates.body.meta.total).toBe(0);
+    const inspections = await request(app).get('/api/v1/inspections').set(auth(tenantB.accessToken)).expect(200);
+    expect(inspections.body.meta.total).toBe(0);
+  });
+
+  it('rejects invalid inspection answer types and duplicate question keys', async () => {
+    const owner = await register('inspection-validation@aeromaint.test', 'Inspection Validation');
+    const aircraft = await request(app).post('/api/v1/fleet/aircraft').set(auth(owner.accessToken)).send(aircraftPayload).expect(201);
+    const template = await request(app).post('/api/v1/inspections/templates').set(auth(owner.accessToken)).send({
+      code: 'VALIDATION-TEMPLATE', name: 'Validation template', assetType: 'aircraft', status: 'active',
+      questions: [{ key: 'boolean', label: 'Boolean question', responseType: 'pass_fail' }],
+    }).expect(201);
+    const inspection = await request(app).post('/api/v1/inspections').set(auth(owner.accessToken))
+      .send({ templateId: template.body.data.id, assetType: 'aircraft', assetId: aircraft.body.data.id }).expect(201);
+    await request(app).patch('/api/v1/inspections/' + inspection.body.data.id + '/responses').set(auth(owner.accessToken))
+      .send({ responses: [{ questionKey: 'boolean', value: 'yes' }] }).expect(400);
+    await request(app).patch('/api/v1/inspections/' + inspection.body.data.id + '/responses').set(auth(owner.accessToken))
+      .send({ responses: [{ questionKey: 'boolean', value: true }, { questionKey: 'boolean', value: false }] }).expect(400);
+  });
+
 });
