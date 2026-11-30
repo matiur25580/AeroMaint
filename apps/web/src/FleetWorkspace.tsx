@@ -60,8 +60,6 @@ export function FleetWorkspace({ accessToken, permissions }: FleetWorkspaceProps
   });
 
   const loadFleet = useCallback(async () => {
-    setLoading(true);
-    setError('');
     try {
       const query = new URLSearchParams({ page: String(page), limit: '8', search });
       const headers = { Authorization: 'Bearer ' + accessToken };
