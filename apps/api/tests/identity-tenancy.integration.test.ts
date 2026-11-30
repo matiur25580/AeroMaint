@@ -17,11 +17,11 @@ interface RegisteredSession {
   organizationId: string;
 }
 
-function refreshCookieFrom(response: request.Response): string {
+function refreshCookieFrom(response: { headers: { 'set-cookie'?: string[] | string } }): string {
   const cookies = response.headers['set-cookie'];
   const cookie = Array.isArray(cookies)
     ? cookies.find((value) => value.startsWith('aeromaint_refresh='))
-    : undefined;
+    : cookies?.startsWith('aeromaint_refresh=') ? cookies : undefined;
   if (!cookie) throw new Error('Refresh cookie was not returned.');
   return cookie.split(';')[0] ?? '';
 }
