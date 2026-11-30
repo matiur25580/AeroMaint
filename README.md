@@ -74,7 +74,7 @@ Run npm run typecheck, npm run lint, npm test, and npm run build.
 
 Roles are owner, admin, maintenance_manager, technician, and viewer. Protected API requests require a Bearer access token and re-check the active user and membership in MongoDB. Tenant-owned modules must scope every database operation to the authenticated organizationId.
 
-The frontend keeps access tokens in memory; refresh tokens are HttpOnly cookies and are not exposed to JavaScript.
+The frontend keeps access tokens in memory; refresh tokens are HttpOnly cookies and are not exposed to JavaScript. MongoDB-backed integration tests exercise registration, refresh replay revocation, logout, tenant-claim mismatch, organization switching, and member-role enforcement.
 
 ## Engineering principles
 
