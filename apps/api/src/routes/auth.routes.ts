@@ -54,6 +54,12 @@ async function createSessionResponse(
 ): Promise<string> {
   const refreshToken = createRefreshToken();
   const tokenHash = hashRefreshToken(refreshToken);
+  const accessToken = await signAccessToken({
+    userId: String(user._id),
+    organizationId: String(membership.organizationId),
+    membershipId: String(membership._id),
+  });
+
   await RefreshSession.create({
     userId: user._id,
     organizationId: membership.organizationId,
@@ -63,12 +69,6 @@ async function createSessionResponse(
     expiresAt: refreshExpiry(),
     userAgent: request?.header('user-agent')?.slice(0, 500) ?? null,
     ipAddress: request?.ip ?? null,
-  });
-
-  const accessToken = await signAccessToken({
-    userId: String(user._id),
-    organizationId: String(membership.organizationId),
-    membershipId: String(membership._id),
   });
 
   response.cookie(REFRESH_COOKIE, refreshToken, cookieOptions);
@@ -130,6 +130,7 @@ authRouter.post('/register', async (request, response) => {
 
     await createSessionResponse(response, createdUser, createdMembership, undefined, request);
   } catch (error) {
+    if (createdUser) await RefreshSession.deleteMany({ userId: createdUser._id });
     if (createdMembership) await Membership.deleteOne({ _id: createdMembership._id });
     if (createdOrganization) await Organization.deleteOne({ _id: createdOrganization._id });
     if (createdUser) await User.deleteOne({ _id: createdUser._id });
