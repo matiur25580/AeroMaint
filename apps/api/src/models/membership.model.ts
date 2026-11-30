@@ -5,7 +5,7 @@ const membershipSchema = new Schema(
   {
     organizationId: { type: Schema.Types.ObjectId, ref: 'Organization', required: true, index: true },
     userId: { type: Schema.Types.ObjectId, ref: 'User', required: true, index: true },
-    role: { type: String, enum: ROLES, required: true },
+    role: { type: String, enum: [...ROLES], required: true },
     status: { type: String, enum: ['active', 'suspended'], default: 'active', index: true },
   },
   { timestamps: true },
