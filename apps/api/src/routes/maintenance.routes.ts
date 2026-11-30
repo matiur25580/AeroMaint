@@ -243,8 +243,8 @@ maintenanceRouter.get('/due-items', requirePermission('maintenance:read'), async
     const calculated = calculateMaintenanceDue({
       program,
       baselineAt: item.baselineAt,
-      baselineHours: item.baselineHours,
-      baselineCycles: item.baselineCycles,
+      baselineHours: item.baselineHours ?? null,
+      baselineCycles: item.baselineCycles ?? null,
       currentHours,
       currentCycles,
       sourceUpdatedAt: asset.updatedAt ?? null,
