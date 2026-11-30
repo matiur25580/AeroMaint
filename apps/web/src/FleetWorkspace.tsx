@@ -39,8 +39,6 @@ interface FleetWorkspaceProps {
 }
 
 const aircraftStatuses = ['active', 'maintenance', 'grounded', 'retired'] as const;
-const componentStatuses = ['serviceable', 'installed', 'unserviceable', 'repair', 'retired'] as const;
-
 export function FleetWorkspace({ accessToken, permissions }: FleetWorkspaceProps) {
   const canWrite = permissions.includes('fleet:write');
   const [aircraft, setAircraft] = useState<Aircraft[]>([]);
