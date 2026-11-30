@@ -1,5 +1,4 @@
-import { Router } from 'express';
-import { Types } from 'mongoose';
+import { Router, type Response } from 'express';
 import { z } from 'zod';
 import { requirePermission } from '../middleware/authorize.js';
 import { Aircraft } from '../models/aircraft.model.js';
@@ -75,11 +74,11 @@ function escapeRegex(value: string): string {
   return value.replace(/[.*+?^\${}()|[\]\\]/g, '\\$&');
 }
 
-function badRequest(response: Parameters<Parameters<typeof fleetRouter.get>[1]>[1], message: string, details?: unknown) {
+function badRequest(response: Response, message: string, details?: unknown) {
   response.status(400).json({ error: { code: 'VALIDATION_ERROR', message, ...(details ? { details } : {}) } });
 }
 
-function duplicateConflict(response: Parameters<Parameters<typeof fleetRouter.get>[1]>[1], message: string) {
+function duplicateConflict(response: Response, message: string) {
   response.status(409).json({ error: { code: 'DUPLICATE_RECORD', message } });
 }
 
@@ -192,7 +191,7 @@ fleetRouter.post('/aircraft/:aircraftId/components', requirePermission('fleet:wr
       ...parsed.data,
       organizationId: auth.organizationId,
       aircraftId: aircraft._id,
-      status: parsed.data.status === 'serviceable' ? 'installed' : parsed.data.status,
+      status: parsed.data.status,
       installedAt: new Date(),
       removedAt: null,
     });
@@ -236,6 +235,7 @@ fleetRouter.patch('/components/:componentId', requirePermission('fleet:write'), 
   const current = await Component.findOne({ _id: parsedId.data, organizationId: auth.organizationId });
   if (!current) return response.status(404).json({ error: { code: 'COMPONENT_NOT_FOUND', message: 'Component record not found.' } });
   if (parsed.data.status === 'installed' && parsed.data.aircraftId === null && current.aircraftId === null) return badRequest(response, 'An installed component must be assigned to an aircraft.');
+  const previousStatus = current.status;
   if (parsed.data.aircraftId === null) {
     current.aircraftId = null;
     current.removedAt = new Date();
@@ -243,8 +243,8 @@ fleetRouter.patch('/components/:componentId', requirePermission('fleet:write'), 
   }
   Object.assign(current, parsed.data);
   if (parsed.data.status === 'installed' && !current.aircraftId) return badRequest(response, 'An installed component must be assigned to an aircraft.');
-  if (parsed.data.status && parsed.data.status !== 'installed' && current.status === 'installed') current.removedAt = new Date();
-  if (parsed.data.status === 'installed' && current.status !== 'installed') current.installedAt = new Date();
+  if (previousStatus === 'installed' && current.status !== 'installed') current.removedAt = new Date();
+  if (previousStatus !== 'installed' && current.status === 'installed') current.installedAt = new Date();
   try {
     await current.save();
     response.status(200).json({ data: { ...current.toObject(), id: String(current._id), organizationId: undefined } });
