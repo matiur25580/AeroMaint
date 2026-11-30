@@ -68,9 +68,10 @@ workOrderRouter.post('/', requirePermission('maintenance:planning:manage'), asyn
     const due = await MaintenanceDueItem.findOne({ _id: parsed.data.dueItemId, organizationId: auth.organizationId, assetType: parsed.data.assetType, assetId: parsed.data.assetId }).select('_id').lean();
     if (!due) return badRequest(response, 'The due item must belong to the selected asset and organization.');
   }
-  const count = await WorkOrder.countDocuments({ organizationId: auth.organizationId });
-  const number = `WO-${new Date().getUTCFullYear()}-${String(count + 1).padStart(5, '0')}`;
+  const orderId = new mongoose.Types.ObjectId();
+  const number = `WO-${new Date().getUTCFullYear()}-${orderId.toString().slice(-8).toUpperCase()}`;
   const order = await WorkOrder.create({
+    _id: orderId,
     ...parsed.data,
     organizationId: auth.organizationId,
     number,
@@ -92,8 +93,8 @@ workOrderRouter.get('/', requirePermission('maintenance:read'), async (request, 
   if (status) filter.status = status;
   if (priority) filter.priority = priority;
   if (assetType) filter.assetType = assetType;
-  if (assignedTo) filter.assignedTo = assignedTo;
-  else if (auth.role === 'technician') filter.assignedTo = auth.userId;
+  if (auth.role === 'technician') filter.assignedTo = auth.userId;
+  else if (assignedTo) filter.assignedTo = assignedTo;
   if (search) filter.$or = [{ number: { $regex: search.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), $options: 'i' } }, { title: { $regex: search.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), $options: 'i' } }];
   const [items, total] = await Promise.all([
     WorkOrder.find(filter).sort({ updatedAt: -1, _id: 1 }).skip((page - 1) * limit).limit(limit).lean(),
