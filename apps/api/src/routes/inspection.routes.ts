@@ -180,7 +180,7 @@ inspectionRouter.patch('/:inspectionId/responses', requirePermission('maintenanc
       if (question.responseType === 'text' && typeof answer.value !== 'string') return badRequest(response, 'Text questions require a string response.');
     }
   }
-  inspection.responses = parsed.data.responses;
+  inspection.set('responses', parsed.data.responses);
   if (parsed.data.notes !== undefined) inspection.notes = parsed.data.notes;
   await inspection.save();
   response.status(200).json({ data: { ...inspection.toObject(), id: String(inspection._id), organizationId: undefined } });
