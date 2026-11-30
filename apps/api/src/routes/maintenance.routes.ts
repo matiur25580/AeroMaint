@@ -60,8 +60,6 @@ const dueItemCreateSchema = z.object({
   assetType: z.enum(assetTypes),
   assetId: objectIdSchema,
   baselineAt: z.coerce.date().optional(),
-  baselineHours: z.number().min(0).max(1000000).nullable().optional(),
-  baselineCycles: z.number().int().min(0).max(10000000).nullable().optional(),
 }).strict();
 
 const listSchema = z.object({
@@ -99,7 +97,8 @@ maintenanceRouter.get('/programs', requirePermission('maintenance:read'), async 
   if (status) filter.status = status;
   if (assetType) filter.assetType = assetType;
   if (search) {
-    const regex = new RegExp(search.replace(/[.*+?^${}()|[\\]\\\\]/g, '\\\\$&'), 'i');
+    const escaped = search.replace(/[.*+?^${}()|[\\]\\\\]/g, '\\\\    const regex = new RegExp(search.replace(/[.*+?^${}()|[\\]\\\\]/g, '\\\\$&'), 'i');');
+    const regex = new RegExp(escaped, 'i');
     filter.$or = [{ code: regex }, { name: regex }, { description: regex }];
   }
   const [items, total] = await Promise.all([
@@ -175,8 +174,9 @@ maintenanceRouter.post('/programs/:programId/due-items', requirePermission('main
   const currentCycles = parsed.data.assetType === 'aircraft'
     ? (asset as { totalCycles: number }).totalCycles
     : (asset as { cyclesSinceNew: number }).cyclesSinceNew;
-  const baselineHours = parsed.data.baselineHours === undefined ? currentHours : parsed.data.baselineHours;
-  const baselineCycles = parsed.data.baselineCycles === undefined ? currentCycles : parsed.data.baselineCycles;
+  // Usage baselines are server-derived from the tenant-scoped asset record; clients cannot backdate counters.
+  const baselineHours = currentHours;
+  const baselineCycles = currentCycles;
   if (program.intervalHours !== null && baselineHours === null) return badRequest(response, 'A baseline hour value is required for an hour-based interval.');
   if (program.intervalCycles !== null && baselineCycles === null) return badRequest(response, 'A baseline cycle value is required for a cycle-based interval.');
   const baselineAt = parsed.data.baselineAt ?? new Date();
@@ -219,11 +219,10 @@ maintenanceRouter.get('/due-items', requirePermission('maintenance:read'), async
   const { page, limit, status, assetType } = parsed.data;
   const filter: Record<string, unknown> = { organizationId: auth.organizationId };
   if (assetType) filter.assetType = assetType;
-  const [items, total] = await Promise.all([
-    MaintenanceDueItem.find(filter).sort({ dueAt: 1, _id: 1 }).skip((page - 1) * limit).limit(limit).lean(),
-    MaintenanceDueItem.countDocuments(filter),
-  ]);
-  const hydrated = await Promise.all(items.map(async (item) => {
+
+  // Status is calculated against current asset counters, so apply it before pagination.
+  const candidates = await MaintenanceDueItem.find(filter).sort({ dueAt: 1, _id: 1 }).lean();
+  const hydrated = await Promise.all(candidates.map(async (item) => {
     const program = await MaintenanceProgram.findOne({ _id: item.programId, organizationId: auth.organizationId }).lean();
     if (!program || item.status === 'completed') return { ...item, id: String(item._id), organizationId: undefined };
     const asset = item.assetType === 'aircraft'
@@ -257,5 +256,7 @@ maintenanceRouter.get('/due-items', requirePermission('maintenance:read'), async
     };
   }));
   const filtered = status ? hydrated.filter((item) => item.status === status) : hydrated;
-  response.status(200).json({ data: filtered, meta: { page, limit, total: status ? filtered.length : total, pages: Math.ceil((status ? filtered.length : total) / limit) } });
+  const total = filtered.length;
+  const items = filtered.slice((page - 1) * limit, page * limit);
+  response.status(200).json({ data: items, meta: { page, limit, total, pages: Math.ceil(total / limit) } });
 });
