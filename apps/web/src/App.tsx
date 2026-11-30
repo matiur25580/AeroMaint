@@ -22,6 +22,16 @@ const modules = [
   { code: '06', title: 'Audit & compliance', description: 'Append-only activity history and configurable evidence controls.' },
 ];
 
+async function loadProfile(accessToken: string): Promise<Session> {
+  const response = await fetch('/api/v1/auth/me', {
+    headers: { Authorization: 'Bearer ' + accessToken },
+    credentials: 'include',
+  });
+  const payload = (await response.json()) as ApiResponse<Omit<Session, 'accessToken'>>;
+  if (!response.ok || !payload.data) throw new Error(payload.error?.message ?? 'Unable to load your profile.');
+  return { accessToken, ...payload.data };
+}
+
 function App() {
   const [mode, setMode] = useState<AuthMode>('register');
   const [session, setSession] = useState<Session | null>(null);
@@ -29,16 +39,6 @@ function App() {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
   const [form, setForm] = useState({ name: '', email: '', password: '', organizationName: '' });
-
-  async function loadProfile(accessToken: string): Promise<Session> {
-    const response = await fetch('/api/v1/auth/me', {
-      headers: { Authorization: 'Bearer ' + accessToken },
-      credentials: 'include',
-    });
-    const payload = (await response.json()) as ApiResponse<Omit<Session, 'accessToken'>>;
-    if (!response.ok || !payload.data) throw new Error(payload.error?.message ?? 'Unable to load your profile.');
-    return { accessToken, ...payload.data };
-  }
 
   useEffect(() => {
     let active = true;
