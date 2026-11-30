@@ -120,7 +120,7 @@ describe('tenant-scoped maintenance planning', () => {
     const program = await request(app)
       .post('/api/v1/maintenance/programs')
       .set(auth(owner.accessToken))
-      .send({ code: 'WIDE-BODY-CHK', name: 'Wide body check', assetType: 'aircraft', aircraftTypes: ['Wide-body'], intervalDays: 90 })
+      .send({ code: 'WIDE-BODY-CHK', name: 'Wide body check', status: 'active', assetType: 'aircraft', aircraftTypes: ['Wide-body'], intervalDays: 90 })
       .expect(201);
     await request(app)
       .post('/api/v1/maintenance/programs/' + program.body.data.id + '/due-items')
