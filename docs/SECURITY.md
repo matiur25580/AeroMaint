@@ -46,3 +46,12 @@ Do not use real aircraft records, maintenance release data, personal information
 ## Vulnerability reporting
 
 Please report vulnerabilities privately to the repository owner rather than publishing exploit details in an issue.
+
+## Fleet registry tenant boundaries
+
+- Aircraft and component queries must always include the authenticated `organizationId`; client-supplied tenant identifiers are rejected by strict request schemas.
+- Aircraft tail numbers and aircraft serial numbers are unique within an organization, not globally. Component serial numbers are also tenant-unique.
+- Component installation and reassignment must verify that the target aircraft belongs to the same active organization.
+- Aircraft retirement is blocked while installed components remain assigned. Component retirement clears the aircraft assignment and records a removal timestamp.
+- Fleet read endpoints require `fleet:read`; every write or retirement endpoint requires `fleet:write` and must never infer authorization from a client-provided role.
+- Registry records are software tracking records only. They do not certify airworthiness, authorize maintenance release, or replace approved maintenance data and qualified personnel.
