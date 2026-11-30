@@ -104,7 +104,7 @@ The first Milestone 4 backend slice adds tenant-scoped maintenance programs and 
 
 Program intervals can be calendar days, airframe/component hours, and/or cycles. Usage baselines are taken from the server-side asset record when a due item is created; a client cannot supply or alter an organization ID or usage baseline. Each calculation returns the source record's update timestamp and a calculation timestamp. Because no flight/telemetry ingestion exists yet, usage-based due status is only as current as the registry counters and must not be presented as live telemetry. Program administration requires the dedicated `maintenance:planning:manage` permission, assigned only to owners, admins, and maintenance managers.
 
-This is the planning and inspection API foundation. Versioned inspection templates support pass/fail, numeric, and text questions; inspectors can save responses, submit completed inspections, and raise findings linked to the inspected asset. Finding status and corrective-action notes are tracked. Work orders, approvals, evidence storage, and a frontend maintenance workspace remain subsequent Milestone 4 work.
+This is the planning and inspection API foundation. Versioned inspection templates support pass/fail, numeric, and text questions; inspectors can save responses, submit completed inspections, and raise findings linked to the inspected asset. Finding status and corrective-action notes are tracked. The work-order API supports draft creation, release, tenant-scoped technician assignment, task execution, review submission, independent approval/rejection, and close-out. Work-order events retain the operational transition history. Evidence storage and a frontend maintenance workspace remain subsequent Milestone 4 work.
 
 ## Engineering principles
 
@@ -122,3 +122,14 @@ See docs/SECURITY.md, docs/ROADMAP.md, and docs/ARCHITECTURE.md. Database-backed
 ## Disclaimer
 
 AeroMaint is a software engineering portfolio project. It is not an approved maintenance program, maintenance release system, aircraft airworthiness determination tool, or substitute for approved maintenance data and qualified personnel.
+
+### Work order API
+
+- `POST /api/v1/work-orders` — create a draft work order for an aircraft or component in the active organization.
+- `GET /api/v1/work-orders` and `GET /api/v1/work-orders/:workOrderId` — list and retrieve work orders; technicians see only work assigned to them.
+- `POST /:workOrderId/open` and `POST /:workOrderId/assign` — release and assign to an active organization technician.
+- `POST /:workOrderId/start`, `PATCH /:workOrderId/tasks/:taskId`, and `POST /:workOrderId/submit-review` — technician execution workflow.
+- `POST /:workOrderId/review` and `POST /:workOrderId/close` — independent manager review and close-out.
+- `POST /:workOrderId/cancel` — cancel a draft, open, or assigned work order.
+
+Transitions are explicit; client-supplied organization IDs and assignee roles are not trusted. The creator and assigned technician cannot review or close their own work. Task completion and status changes append server-authored work-order events. Part references, inventory deductions, uploaded evidence, and regulatory release remain out of scope.
