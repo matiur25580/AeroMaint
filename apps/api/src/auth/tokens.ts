@@ -31,7 +31,7 @@ export async function signAccessToken(claims: AccessTokenClaims): Promise<string
     .setIssuer(ACCESS_TOKEN_ISSUER)
     .setAudience(ACCESS_TOKEN_AUDIENCE)
     .setIssuedAt()
-    .setExpirationTime(env.ACCESS_TOKEN_TTL_SECONDS)
+    .setExpirationTime(Math.floor(Date.now() / 1000) + env.ACCESS_TOKEN_TTL_SECONDS)
     .sign(signingKey);
 }
 
