@@ -180,8 +180,8 @@ maintenanceRouter.post('/programs/:programId/due-items', requirePermission('main
     ? (asset as { totalCycles: number }).totalCycles
     : (asset as { cyclesSinceNew: number }).cyclesSinceNew;
   // Usage baselines are server-derived from the tenant-scoped asset record; clients cannot backdate counters.
-  const baselineHours = currentHours;
-  const baselineCycles = currentCycles;
+  const baselineHours = currentHours ?? null;
+  const baselineCycles = currentCycles ?? null;
   if (program.intervalHours !== null && baselineHours === null) return badRequest(response, 'A baseline hour value is required for an hour-based interval.');
   if (program.intervalCycles !== null && baselineCycles === null) return badRequest(response, 'A baseline cycle value is required for a cycle-based interval.');
   const baselineAt = parsed.data.baselineAt ?? new Date();
