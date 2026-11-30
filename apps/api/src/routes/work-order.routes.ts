@@ -36,7 +36,7 @@ const listSchema = z.object({
   search: z.string().trim().max(100).optional(),
 });
 const assignmentSchema = z.object({ userId: idSchema }).strict();
-const taskUpdateSchema = z.object({ status: z.literal('completed'), actualHours: z.number().min(0).max(10000).nullable().optional() }).strict();
+const taskUpdateSchema = z.object({ status: z.enum(['pending', 'completed']), actualHours: z.number().min(0).max(10000).nullable().optional() }).strict();
 const reviewSchema = z.object({ decision: z.enum(['approved', 'rejected']), notes: z.string().trim().min(3).max(2000) }).strict();
 
 function badRequest(response: Response, message: string, details?: unknown) {
@@ -71,7 +71,7 @@ workOrderRouter.post('/', requirePermission('maintenance:planning:manage'), asyn
     if (!due) return badRequest(response, 'The due item must belong to the selected asset and organization.');
   }
   const orderId = new mongoose.Types.ObjectId();
-  const number = `WO-${new Date().getUTCFullYear()}-${orderId.toString().slice(-8).toUpperCase()}`;
+  const number = `WO-${new Date().getUTCFullYear()}-${orderId.toHexString().toUpperCase()}`;
   const order = await WorkOrder.create({
     _id: orderId,
     ...parsed.data,
@@ -177,11 +177,17 @@ workOrderRouter.patch('/:workOrderId/tasks/:taskId', requirePermission('maintena
   if (!order) return notFound(response);
   const task = order.tasks.id(taskId.data);
   if (!task) return response.status(404).json({ error: { code: 'TASK_NOT_FOUND', message: 'Work order task not found.' } });
-  task.status = 'completed';
-  task.actualHours = parsed.data.actualHours ?? null;
-  task.completedBy = new mongoose.Types.ObjectId(auth.userId);
-  task.completedAt = new Date();
-  addEvent(order, auth.userId, 'task_completed', task.title);
+  task.status = parsed.data.status;
+  if (parsed.data.status === 'completed') {
+    task.actualHours = parsed.data.actualHours ?? null;
+    task.completedBy = new mongoose.Types.ObjectId(auth.userId);
+    task.completedAt = new Date();
+  } else {
+    task.actualHours = null;
+    task.completedBy = null;
+    task.completedAt = null;
+  }
+  addEvent(order, auth.userId, parsed.data.status === 'completed' ? 'task_completed' : 'task_reopened', task.title);
   await order.save();
   response.status(200).json({ data: serialize(order) });
 });
