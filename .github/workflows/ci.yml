@@ -24,10 +24,8 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Pin npm to stable workspace installer
-        run: npm install --global npm@10.8.2
       - name: Install dependencies
-        run: npm install --no-audit --no-fund
+        run: npm ci
       - name: Typecheck
         run: npm run typecheck
       - name: Lint
