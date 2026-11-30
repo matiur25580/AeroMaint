@@ -100,6 +100,7 @@ authRouter.post('/register', async (request, response) => {
 
   let createdUser: InstanceType<typeof User> | undefined;
   let createdOrganization: InstanceType<typeof Organization> | undefined;
+  let createdMembership: InstanceType<typeof Membership> | undefined;
   try {
     createdUser = await User.create({
       name: parsed.data.name,
@@ -120,15 +121,16 @@ authRouter.post('/register', async (request, response) => {
       slug: slugBase + '-' + randomBytes(3).toString('hex'),
     });
 
-    const membership = await Membership.create({
+    createdMembership = await Membership.create({
       organizationId: createdOrganization._id,
       userId: createdUser._id,
       role: 'owner',
       status: 'active',
     });
 
-    await createSessionResponse(response, createdUser, membership, undefined, request);
+    await createSessionResponse(response, createdUser, createdMembership, undefined, request);
   } catch (error) {
+    if (createdMembership) await Membership.deleteOne({ _id: createdMembership._id });
     if (createdOrganization) await Organization.deleteOne({ _id: createdOrganization._id });
     if (createdUser) await User.deleteOne({ _id: createdUser._id });
     if (error && typeof error === 'object' && 'code' in error && error.code === 11000) {
