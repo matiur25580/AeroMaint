@@ -15,16 +15,24 @@ Milestones are intentionally incremental. A capability is complete only after im
 - [x] Docker Compose development/runtime stack
 - [x] API smoke tests
 - [x] GitHub Actions CI baseline
-- [ ] Execute install, typecheck, lint, test, and Docker build in a real environment
+- [ ] Execute install, typecheck, lint, test, and Docker build in a real CI environment
 
 ## Milestone 2 — Identity and organization tenancy
 
-- Organization registration and membership
-- Password hashing and secure session lifecycle
-- Access-token verification and refresh-token rotation
-- Organization-scoped RBAC and permission policies
-- Protected frontend routes and session management
-- Tenant-isolation and authorization tests
+- [x] Organization registration with initial owner membership
+- [x] Password hashing using Node.js scrypt and timing-safe verification
+- [x] Short-lived signed access tokens with issuer, audience, and expiry validation
+- [x] Opaque refresh tokens stored only as SHA-256 hashes
+- [x] Atomic refresh-token rotation, replay-family revocation, and logout revocation
+- [x] HttpOnly, SameSite refresh cookie and trusted-origin checks
+- [x] Active user and membership verification on every protected API request
+- [x] Organization-scoped role/permission policy and member management for existing accounts
+- [x] Protected profile and organization endpoints
+- [x] Secure organization switching with refresh-session rotation
+- [x] Frontend registration, sign-in, session restoration, and sign-out
+- [x] Unit and API guard tests
+- [ ] Execute dependency install, typecheck, lint, tests, and production build in CI
+- [x] MongoDB-backed integration tests for registration, refresh rotation/replay, logout revocation, cross-tenant denial, organization switching, and role enforcement
 
 ## Milestone 3 — Aircraft and component registry
 
