@@ -241,6 +241,57 @@ authRouter.post('/logout', async (request, response) => {
   response.status(200).json({ data: { loggedOut: true } });
 });
 
+
+const switchOrganizationSchema = z.object({
+  organizationId: z.string().regex(/^[a-f\d]{24}$/i),
+});
+
+authRouter.post('/switch-organization', authenticate, async (request, response) => {
+  if (!hasTrustedOrigin(request)) {
+    response.status(403).json({ error: { code: 'UNTRUSTED_ORIGIN', message: 'The request origin is not allowed.' } });
+    return;
+  }
+
+  const auth = request.auth;
+  const token = request.cookies?.[REFRESH_COOKIE] as string | undefined;
+  const parsed = switchOrganizationSchema.safeParse(request.body);
+  if (!auth || !token || !parsed.success) {
+    response.status(400).json({ error: { code: 'INVALID_ORGANIZATION_SWITCH', message: 'An active session and valid organization ID are required.' } });
+    return;
+  }
+
+  const [user, membership, organization] = await Promise.all([
+    User.findOne({ _id: auth.userId, status: 'active' }),
+    Membership.findOne({ userId: auth.userId, organizationId: parsed.data.organizationId, status: 'active' }),
+    Organization.findOne({ _id: parsed.data.organizationId, status: 'active' }),
+  ]);
+
+  if (!user || !membership || !organization) {
+    response.status(403).json({ error: { code: 'ORGANIZATION_ACCESS_DENIED', message: 'You do not have an active membership in that organization.' } });
+    return;
+  }
+
+  const previous = await RefreshSession.findOneAndUpdate(
+    {
+      tokenHash: hashRefreshToken(token),
+      userId: auth.userId,
+      revokedAt: null,
+      expiresAt: { $gt: new Date() },
+    },
+    { $set: { revokedAt: new Date() } },
+    { new: true },
+  );
+
+  if (!previous) {
+    clearRefreshCookie(response);
+    response.status(401).json({ error: { code: 'REFRESH_SESSION_INVALID', message: 'The refresh session is no longer active. Please sign in again.' } });
+    return;
+  }
+
+  const replacementHash = await createSessionResponse(response, user, membership, previous.familyId, request);
+  await RefreshSession.updateOne({ _id: previous._id }, { $set: { replacedByTokenHash: replacementHash } });
+});
+
 authRouter.get('/me', authenticate, async (request, response) => {
   const auth = request.auth;
   if (!auth) {
