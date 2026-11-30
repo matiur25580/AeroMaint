@@ -212,6 +212,11 @@ describe('tenant-scoped aircraft and component registry', () => {
       .expect(404);
 
     await request(app).delete('/api/v1/fleet/aircraft/' + (aircraftA.body.data.id as string)).set(auth(ownerA.accessToken)).expect(409);
+    await request(app)
+      .patch('/api/v1/fleet/aircraft/' + (aircraftA.body.data.id as string))
+      .set(auth(ownerA.accessToken))
+      .send({ status: 'retired' })
+      .expect(409);
     await request(app).delete('/api/v1/fleet/components/' + (component.body.data.id as string)).set(auth(ownerA.accessToken)).expect(200);
     await request(app).delete('/api/v1/fleet/aircraft/' + (aircraftA.body.data.id as string)).set(auth(ownerA.accessToken)).expect(200);
   });
