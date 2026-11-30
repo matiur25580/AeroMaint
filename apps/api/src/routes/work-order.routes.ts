@@ -1,0 +1,254 @@
+import { Router, type Response } from 'express';
+import mongoose from 'mongoose';
+import { z } from 'zod';
+import { authenticate } from '../middleware/authenticate.js';
+import { requirePermission } from '../middleware/authorize.js';
+import { Aircraft } from '../models/aircraft.model.js';
+import { Component } from '../models/component.model.js';
+import { MaintenanceDueItem } from '../models/maintenance-due-item.model.js';
+import { Membership } from '../models/membership.model.js';
+import { WorkOrder } from '../models/work-order.model.js';
+
+export const workOrderRouter = Router();
+
+const idSchema = z.string().regex(/^[a-f\d]{24}$/i);
+const taskInput = z.object({
+  title: z.string().trim().min(2).max(180),
+  instructions: z.string().trim().max(2000).default(''),
+  estimatedHours: z.number().min(0).max(10000).nullable().optional(),
+}).strict();
+const createSchema = z.object({
+  title: z.string().trim().min(3).max(180),
+  description: z.string().trim().max(4000).default(''),
+  priority: z.enum(['low', 'normal', 'high', 'urgent']).default('normal'),
+  assetType: z.enum(['aircraft', 'component']),
+  assetId: idSchema,
+  dueItemId: idSchema.nullable().optional(),
+  tasks: z.array(taskInput).min(1).max(100),
+}).strict();
+const listSchema = z.object({
+  page: z.coerce.number().int().min(1).default(1),
+  limit: z.coerce.number().int().min(1).max(100).default(20),
+  status: z.enum(['draft', 'open', 'assigned', 'in_progress', 'awaiting_review', 'approved', 'closed', 'cancelled']).optional(),
+  priority: z.enum(['low', 'normal', 'high', 'urgent']).optional(),
+  assetType: z.enum(['aircraft', 'component']).optional(),
+  assignedTo: idSchema.optional(),
+  search: z.string().trim().max(100).optional(),
+});
+const assignmentSchema = z.object({ userId: idSchema }).strict();
+const taskUpdateSchema = z.object({ status: z.literal('completed'), actualHours: z.number().min(0).max(10000).nullable().optional() }).strict();
+const reviewSchema = z.object({ decision: z.enum(['approved', 'rejected']), notes: z.string().trim().min(3).max(2000) }).strict();
+
+function badRequest(response: Response, message: string, details?: unknown) {
+  response.status(400).json({ error: { code: 'VALIDATION_ERROR', message, ...(details ? { details } : {}) } });
+}
+function notFound(response: Response) {
+  response.status(404).json({ error: { code: 'WORK_ORDER_NOT_FOUND', message: 'Work order not found in this organization.' } });
+}
+function serialize(order: any) {
+  const value = typeof order.toObject === 'function' ? order.toObject() : order;
+  return { ...value, id: String(value._id), organizationId: undefined, assetId: String(value.assetId), assignedTo: value.assignedTo ? String(value.assignedTo) : null, createdBy: String(value.createdBy) };
+}
+function addEvent(order: any, actorId: string, type: string, details = '', fromStatus: string | null = null, toStatus: string | null = null) {
+  order.events.push({ actorId: new mongoose.Types.ObjectId(actorId), type, details, fromStatus, toStatus, createdAt: new Date() });
+}
+
+workOrderRouter.use(authenticate);
+
+workOrderRouter.post('/', requirePermission('maintenance:planning:manage'), async (request, response) => {
+  const auth = request.auth;
+  if (!auth) return;
+  const parsed = createSchema.safeParse(request.body);
+  if (!parsed.success) return badRequest(response, 'Invalid work order.', parsed.error.flatten().fieldErrors);
+  const asset = parsed.data.assetType === 'aircraft'
+    ? await Aircraft.findOne({ _id: parsed.data.assetId, organizationId: auth.organizationId, status: { $ne: 'retired' } }).select('_id').lean()
+    : await Component.findOne({ _id: parsed.data.assetId, organizationId: auth.organizationId, status: { $ne: 'retired' } }).select('_id').lean();
+  if (!asset) return response.status(404).json({ error: { code: 'ASSET_NOT_FOUND', message: 'The asset was not found in this organization.' } });
+  if (parsed.data.dueItemId) {
+    const due = await MaintenanceDueItem.findOne({ _id: parsed.data.dueItemId, organizationId: auth.organizationId, assetType: parsed.data.assetType, assetId: parsed.data.assetId }).select('_id').lean();
+    if (!due) return badRequest(response, 'The due item must belong to the selected asset and organization.');
+  }
+  const count = await WorkOrder.countDocuments({ organizationId: auth.organizationId });
+  const number = `WO-${new Date().getUTCFullYear()}-${String(count + 1).padStart(5, '0')}`;
+  const order = await WorkOrder.create({
+    ...parsed.data,
+    organizationId: auth.organizationId,
+    number,
+    createdBy: auth.userId,
+    status: 'draft',
+    tasks: parsed.data.tasks.map((task) => ({ ...task, estimatedHours: task.estimatedHours ?? null })),
+    events: [{ actorId: auth.userId, type: 'created', details: 'Work order created as draft.' }],
+  });
+  response.status(201).json({ data: serialize(order) });
+});
+
+workOrderRouter.get('/', requirePermission('maintenance:read'), async (request, response) => {
+  const auth = request.auth;
+  if (!auth) return;
+  const parsed = listSchema.safeParse(request.query);
+  if (!parsed.success) return badRequest(response, 'Invalid work order query.', parsed.error.flatten().fieldErrors);
+  const { page, limit, status, priority, assetType, assignedTo, search } = parsed.data;
+  const filter: Record<string, unknown> = { organizationId: auth.organizationId };
+  if (status) filter.status = status;
+  if (priority) filter.priority = priority;
+  if (assetType) filter.assetType = assetType;
+  if (assignedTo) filter.assignedTo = assignedTo;
+  else if (auth.role === 'technician') filter.assignedTo = auth.userId;
+  if (search) filter.$or = [{ number: { $regex: search.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), $options: 'i' } }, { title: { $regex: search.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), $options: 'i' } }];
+  const [items, total] = await Promise.all([
+    WorkOrder.find(filter).sort({ updatedAt: -1, _id: 1 }).skip((page - 1) * limit).limit(limit).lean(),
+    WorkOrder.countDocuments(filter),
+  ]);
+  response.status(200).json({ data: items.map(serialize), meta: { page, limit, total, pages: Math.ceil(total / limit) } });
+});
+
+workOrderRouter.get('/:workOrderId', requirePermission('maintenance:read'), async (request, response) => {
+  const auth = request.auth;
+  if (!auth) return;
+  const id = idSchema.safeParse(request.params.workOrderId);
+  if (!id.success) return badRequest(response, 'Invalid work order ID.');
+  const filter: Record<string, unknown> = { _id: id.data, organizationId: auth.organizationId };
+  if (auth.role === 'technician') filter.assignedTo = auth.userId;
+  const order = await WorkOrder.findOne(filter).lean();
+  if (!order) return notFound(response);
+  response.status(200).json({ data: serialize(order) });
+});
+
+workOrderRouter.post('/:workOrderId/open', requirePermission('maintenance:planning:manage'), async (request, response) => {
+  const auth = request.auth;
+  if (!auth) return;
+  const id = idSchema.safeParse(request.params.workOrderId);
+  if (!id.success) return badRequest(response, 'Invalid work order ID.');
+  const order = await WorkOrder.findOne({ _id: id.data, organizationId: auth.organizationId });
+  if (!order) return notFound(response);
+  if (order.status !== 'draft') return badRequest(response, 'Only draft work orders can be opened.');
+  order.status = 'open';
+  order.openedAt = new Date();
+  addEvent(order, auth.userId, 'opened', 'Work order released for assignment.', 'draft', 'open');
+  await order.save();
+  response.status(200).json({ data: serialize(order) });
+});
+
+workOrderRouter.post('/:workOrderId/assign', requirePermission('maintenance:planning:manage'), async (request, response) => {
+  const auth = request.auth;
+  if (!auth) return;
+  const id = idSchema.safeParse(request.params.workOrderId);
+  const parsed = assignmentSchema.safeParse(request.body);
+  if (!id.success || !parsed.success) return badRequest(response, 'A valid work order ID and technician user ID are required.');
+  const order = await WorkOrder.findOne({ _id: id.data, organizationId: auth.organizationId });
+  if (!order) return notFound(response);
+  if (!['open', 'assigned'].includes(order.status)) return badRequest(response, 'Only open or assigned work orders can be assigned.');
+  const member = await Membership.findOne({ organizationId: auth.organizationId, userId: parsed.data.userId, status: 'active', role: 'technician' }).select('_id').lean();
+  if (!member) return badRequest(response, 'The assignee must be an active technician in this organization.');
+  const previous = order.assignedTo ? String(order.assignedTo) : null;
+  order.assignedTo = new mongoose.Types.ObjectId(parsed.data.userId);
+  order.status = 'assigned';
+  addEvent(order, auth.userId, 'assigned', `Assigned to technician ${parsed.data.userId}.`, previous ? 'assigned' : 'open', 'assigned');
+  await order.save();
+  response.status(200).json({ data: serialize(order) });
+});
+
+workOrderRouter.post('/:workOrderId/start', requirePermission('maintenance:write'), async (request, response) => {
+  const auth = request.auth;
+  if (!auth) return;
+  const id = idSchema.safeParse(request.params.workOrderId);
+  if (!id.success) return badRequest(response, 'Invalid work order ID.');
+  const order = await WorkOrder.findOne({ _id: id.data, organizationId: auth.organizationId, assignedTo: auth.userId });
+  if (!order) return notFound(response);
+  if (order.status !== 'assigned') return badRequest(response, 'Only assigned work orders can be started.');
+  order.status = 'in_progress';
+  order.startedAt = new Date();
+  addEvent(order, auth.userId, 'started', '', 'assigned', 'in_progress');
+  await order.save();
+  response.status(200).json({ data: serialize(order) });
+});
+
+workOrderRouter.patch('/:workOrderId/tasks/:taskId', requirePermission('maintenance:write'), async (request, response) => {
+  const auth = request.auth;
+  if (!auth) return;
+  const id = idSchema.safeParse(request.params.workOrderId);
+  const taskId = idSchema.safeParse(request.params.taskId);
+  const parsed = taskUpdateSchema.safeParse(request.body);
+  if (!id.success || !taskId.success || !parsed.success) return badRequest(response, 'Invalid task update.', parsed.success ? undefined : parsed.error.flatten().fieldErrors);
+  const order = await WorkOrder.findOne({ _id: id.data, organizationId: auth.organizationId, assignedTo: auth.userId, status: 'in_progress' });
+  if (!order) return notFound(response);
+  const task = order.tasks.id(taskId.data);
+  if (!task) return response.status(404).json({ error: { code: 'TASK_NOT_FOUND', message: 'Work order task not found.' } });
+  task.status = 'completed';
+  task.actualHours = parsed.data.actualHours ?? null;
+  task.completedBy = new mongoose.Types.ObjectId(auth.userId);
+  task.completedAt = new Date();
+  addEvent(order, auth.userId, 'task_completed', task.title);
+  await order.save();
+  response.status(200).json({ data: serialize(order) });
+});
+
+workOrderRouter.post('/:workOrderId/submit-review', requirePermission('maintenance:write'), async (request, response) => {
+  const auth = request.auth;
+  if (!auth) return;
+  const id = idSchema.safeParse(request.params.workOrderId);
+  if (!id.success) return badRequest(response, 'Invalid work order ID.');
+  const order = await WorkOrder.findOne({ _id: id.data, organizationId: auth.organizationId, assignedTo: auth.userId });
+  if (!order) return notFound(response);
+  if (order.status !== 'in_progress') return badRequest(response, 'Only in-progress work orders can be submitted for review.');
+  if (order.tasks.some((task) => task.status !== 'completed')) return badRequest(response, 'Complete every task before submitting the work order for review.');
+  order.status = 'awaiting_review';
+  order.submittedAt = new Date();
+  addEvent(order, auth.userId, 'submitted_for_review', '', 'in_progress', 'awaiting_review');
+  await order.save();
+  response.status(200).json({ data: serialize(order) });
+});
+
+workOrderRouter.post('/:workOrderId/review', requirePermission('maintenance:planning:manage'), async (request, response) => {
+  const auth = request.auth;
+  if (!auth) return;
+  const id = idSchema.safeParse(request.params.workOrderId);
+  const parsed = reviewSchema.safeParse(request.body);
+  if (!id.success || !parsed.success) return badRequest(response, 'Invalid review request.', parsed.success ? undefined : parsed.error.flatten().fieldErrors);
+  const order = await WorkOrder.findOne({ _id: id.data, organizationId: auth.organizationId });
+  if (!order) return notFound(response);
+  if (order.status !== 'awaiting_review') return badRequest(response, 'Only work orders awaiting review can be reviewed.');
+  if (String(order.createdBy) === auth.userId || (order.assignedTo && String(order.assignedTo) === auth.userId)) {
+    return response.status(403).json({ error: { code: 'INDEPENDENT_REVIEW_REQUIRED', message: 'The work order creator and assigned technician cannot approve or reject their own work.' } });
+  }
+  const previous = order.status;
+  order.review = { reviewedBy: new mongoose.Types.ObjectId(auth.userId), decision: parsed.data.decision, notes: parsed.data.notes, reviewedAt: new Date() };
+  order.status = parsed.data.decision === 'approved' ? 'approved' : 'in_progress';
+  addEvent(order, auth.userId, parsed.data.decision === 'approved' ? 'approved' : 'rejected', parsed.data.notes, previous, order.status);
+  await order.save();
+  response.status(200).json({ data: serialize(order) });
+});
+
+workOrderRouter.post('/:workOrderId/close', requirePermission('maintenance:planning:manage'), async (request, response) => {
+  const auth = request.auth;
+  if (!auth) return;
+  const id = idSchema.safeParse(request.params.workOrderId);
+  if (!id.success) return badRequest(response, 'Invalid work order ID.');
+  const order = await WorkOrder.findOne({ _id: id.data, organizationId: auth.organizationId });
+  if (!order) return notFound(response);
+  if (order.status !== 'approved') return badRequest(response, 'Only approved work orders can be closed.');
+  if (String(order.createdBy) === auth.userId || (order.assignedTo && String(order.assignedTo) === auth.userId)) {
+    return response.status(403).json({ error: { code: 'INDEPENDENT_REVIEW_REQUIRED', message: 'The creator and assigned technician cannot close their own work order.' } });
+  }
+  order.status = 'closed';
+  order.closedAt = new Date();
+  addEvent(order, auth.userId, 'closed', 'Approved maintenance work order closed.', 'approved', 'closed');
+  await order.save();
+  response.status(200).json({ data: serialize(order) });
+});
+
+workOrderRouter.post('/:workOrderId/cancel', requirePermission('maintenance:planning:manage'), async (request, response) => {
+  const auth = request.auth;
+  if (!auth) return;
+  const id = idSchema.safeParse(request.params.workOrderId);
+  if (!id.success) return badRequest(response, 'Invalid work order ID.');
+  const order = await WorkOrder.findOne({ _id: id.data, organizationId: auth.organizationId });
+  if (!order) return notFound(response);
+  if (!['draft', 'open', 'assigned'].includes(order.status)) return badRequest(response, 'Only draft, open, or assigned work orders can be cancelled.');
+  const previous = order.status;
+  order.status = 'cancelled';
+  order.cancelledAt = new Date();
+  addEvent(order, auth.userId, 'cancelled', '', previous, 'cancelled');
+  await order.save();
+  response.status(200).json({ data: serialize(order) });
+});
