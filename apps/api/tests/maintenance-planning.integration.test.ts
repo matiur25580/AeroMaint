@@ -235,4 +235,71 @@ describe('tenant-scoped maintenance planning', () => {
       .send({ responses: [{ questionKey: 'boolean', value: true }, { questionKey: 'boolean', value: false }] }).expect(400);
   });
 
+
+  it('executes a work order through technician rework, independent approval, and close-out', async () => {
+    const owner = await register('work-order-owner@aeromaint.test', 'Work Order Operations');
+    const technician = await register('work-order-tech@aeromaint.test', 'Technician Account');
+    const reviewer = await register('work-order-reviewer@aeromaint.test', 'Reviewer Account');
+    const techMembership = await Membership.findOne({ userId: technician.userId, organizationId: technician.organizationId });
+    const reviewerMembership = await Membership.findOne({ userId: reviewer.userId, organizationId: reviewer.organizationId });
+    if (!techMembership || !reviewerMembership) throw new Error('Work order membership fixtures were not created.');
+    techMembership.organizationId = new mongoose.Types.ObjectId(owner.organizationId) as typeof techMembership.organizationId;
+    techMembership.role = 'technician';
+    reviewerMembership.organizationId = new mongoose.Types.ObjectId(owner.organizationId) as typeof reviewerMembership.organizationId;
+    reviewerMembership.role = 'maintenance_manager';
+    await Promise.all([techMembership.save(), reviewerMembership.save()]);
+    const { signAccessToken } = await import('../src/auth/tokens.js');
+    const techToken = await signAccessToken({ userId: technician.userId, organizationId: owner.organizationId, membershipId: String(techMembership._id) });
+    const reviewerToken = await signAccessToken({ userId: reviewer.userId, organizationId: owner.organizationId, membershipId: String(reviewerMembership._id) });
+
+    const aircraft = await request(app).post('/api/v1/fleet/aircraft').set(auth(owner.accessToken)).send(aircraftPayload).expect(201);
+    const created = await request(app).post('/api/v1/work-orders').set(auth(owner.accessToken)).send({
+      title: 'Replace and inspect exterior navigation light',
+      description: 'Correct the inspection finding and record the operational check.',
+      priority: 'high',
+      assetType: 'aircraft',
+      assetId: aircraft.body.data.id,
+      tasks: [{ title: 'Replace failed lamp', estimatedHours: 1.5 }, { title: 'Perform operational test', estimatedHours: 0.5 }],
+    }).expect(201);
+    expect(created.body.data.status).toBe('draft');
+    expect(created.body.data.number).toMatch(/^WO-\\d{4}-[A-F0-9]{24}$/);
+    const id = created.body.data.id as string;
+
+    await request(app).post('/api/v1/work-orders/' + id + '/open').set(auth(owner.accessToken)).expect(200);
+    await request(app).post('/api/v1/work-orders/' + id + '/assign').set(auth(owner.accessToken)).send({ userId: technician.userId }).expect(200);
+    const assignedList = await request(app).get('/api/v1/work-orders').set(auth(techToken)).query({ assignedTo: reviewer.userId }).expect(200);
+    expect(assignedList.body.meta.total).toBe(1);
+    await request(app).post('/api/v1/work-orders/' + id + '/start').set(auth(techToken)).expect(200);
+    const started = await request(app).get('/api/v1/work-orders/' + id).set(auth(techToken)).expect(200);
+    for (const task of started.body.data.tasks) {
+      await request(app).patch('/api/v1/work-orders/' + id + '/tasks/' + task._id).set(auth(techToken)).send({ status: 'completed', actualHours: 1 }).expect(200);
+    }
+    await request(app).post('/api/v1/work-orders/' + id + '/submit-review').set(auth(techToken)).expect(200);
+    await request(app).post('/api/v1/work-orders/' + id + '/review').set(auth(techToken)).send({ decision: 'approved', notes: 'This must be independently reviewed.' }).expect(403);
+    const rejected = await request(app).post('/api/v1/work-orders/' + id + '/review').set(auth(reviewerToken))
+      .send({ decision: 'rejected', notes: 'Repeat the operational test and record the result.' }).expect(200);
+    expect(rejected.body.data.status).toBe('in_progress');
+    const taskId = rejected.body.data.tasks[0]._id as string;
+    await request(app).patch('/api/v1/work-orders/' + id + '/tasks/' + taskId).set(auth(techToken)).send({ status: 'pending' }).expect(200);
+    await request(app).patch('/api/v1/work-orders/' + id + '/tasks/' + taskId).set(auth(techToken)).send({ status: 'completed', actualHours: 0.75 }).expect(200);
+    await request(app).post('/api/v1/work-orders/' + id + '/submit-review').set(auth(techToken)).expect(200);
+    await request(app).post('/api/v1/work-orders/' + id + '/review').set(auth(reviewerToken))
+      .send({ decision: 'approved', notes: 'Rework verified; operational result accepted.' }).expect(200);
+    const closed = await request(app).post('/api/v1/work-orders/' + id + '/close').set(auth(reviewerToken)).expect(200);
+    expect(closed.body.data.status).toBe('closed');
+    expect(closed.body.data.events.length).toBeGreaterThanOrEqual(9);
+  });
+
+  it('enforces tenant boundaries for work-order assets and lists', async () => {
+    const tenantA = await register('work-order-tenant-a@aeromaint.test', 'Work Order Tenant A');
+    const tenantB = await register('work-order-tenant-b@aeromaint.test', 'Work Order Tenant B');
+    const aircraft = await request(app).post('/api/v1/fleet/aircraft').set(auth(tenantA.accessToken)).send(aircraftPayload).expect(201);
+    await request(app).post('/api/v1/work-orders').set(auth(tenantB.accessToken)).send({
+      title: 'Cross tenant maintenance', assetType: 'aircraft', assetId: aircraft.body.data.id,
+      tasks: [{ title: 'Inspect aircraft' }],
+    }).expect(404);
+    const list = await request(app).get('/api/v1/work-orders').set(auth(tenantB.accessToken)).expect(200);
+    expect(list.body.meta.total).toBe(0);
+  });
+
 });
