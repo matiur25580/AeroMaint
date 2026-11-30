@@ -12,9 +12,8 @@ import { calculateMaintenanceDue } from '../services/maintenance-planning.servic
 export const maintenanceRouter = Router();
 
 function escapeRegex(value: string): string {
-  return value.replace(/[.*+?^${}()|[\\]\\]/g, '\\export const maintenanceRouter = Router();
-
-');
+  const special = new Set(['.', '*', '+', '?', '^', '$', '{', '}', '(', ')', '|', '[', ']', '\\']);
+  return [...value].map((character) => (special.has(character) ? `\\${character}` : character)).join('');
 }
 
 const objectIdSchema = z.string().regex(/^[a-f\d]{24}$/i, 'A valid record ID is required.');
