@@ -21,8 +21,9 @@
 3. Tenant-owned controllers must filter by request.auth.organizationId on every read and write.
 4. Refresh-token values must never be logged or stored in plaintext.
 5. If a previously rotated refresh token is reused, revoke all active sessions in that token family.
-6. Do not place access tokens in localStorage or sessionStorage. The frontend keeps the access token in memory and relies on the HttpOnly refresh cookie for session restoration.
-7. Do not allow an organization administrator to grant the owner role through the member-add endpoint.
+6. Organization switching requires an active membership and rotates the refresh session into the selected organization context.
+7. Do not place access tokens in localStorage or sessionStorage. The frontend keeps the access token in memory and relies on the HttpOnly refresh cookie for session restoration.
+8. Do not allow an organization administrator to grant the owner role through the member-add endpoint.
 
 ## Configuration
 
