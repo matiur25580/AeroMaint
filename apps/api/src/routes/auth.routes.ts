@@ -51,7 +51,7 @@ async function createSessionResponse(
   membership: { _id: unknown; organizationId: unknown; role: string },
   familyId = randomBytes(18).toString('hex'),
   request?: Request,
-): Promise<void> {
+): Promise<string> {
   const refreshToken = createRefreshToken();
   const tokenHash = hashRefreshToken(refreshToken);
   await RefreshSession.create({
@@ -82,6 +82,7 @@ async function createSessionResponse(
       role: membership.role,
     },
   });
+  return tokenHash;
 }
 
 authRouter.post('/register', async (request, response) => {
@@ -216,8 +217,7 @@ authRouter.post('/refresh', async (request, response) => {
     return;
   }
 
-  await createSessionResponse(response, user, membership, previous.familyId, request);
-  const replacementHash = hashRefreshToken(String(response.getHeader('set-cookie') ?? ''));
+  const replacementHash = await createSessionResponse(response, user, membership, previous.familyId, request);
   await RefreshSession.updateOne({ _id: previous._id }, { $set: { replacedByTokenHash: replacementHash } });
 });
 
