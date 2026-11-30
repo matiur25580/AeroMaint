@@ -104,7 +104,7 @@ The first Milestone 4 backend slice adds tenant-scoped maintenance programs and 
 
 Program intervals can be calendar days, airframe/component hours, and/or cycles. Usage baselines are taken from the server-side asset record when a due item is created; a client cannot supply or alter an organization ID or usage baseline. Each calculation returns the source record's update timestamp and a calculation timestamp. Because no flight/telemetry ingestion exists yet, usage-based due status is only as current as the registry counters and must not be presented as live telemetry. Program administration requires the dedicated `maintenance:planning:manage` permission, assigned only to owners, admins, and maintenance managers.
 
-This is the planning foundation only. Inspection execution, findings, work orders, approvals, evidence storage, and a frontend maintenance workspace remain subsequent Milestone 4 work.
+This is the planning and inspection API foundation. Versioned inspection templates support pass/fail, numeric, and text questions; inspectors can save responses, submit completed inspections, and raise findings linked to the inspected asset. Finding status and corrective-action notes are tracked. Work orders, approvals, evidence storage, and a frontend maintenance workspace remain subsequent Milestone 4 work.
 
 ## Engineering principles
 
