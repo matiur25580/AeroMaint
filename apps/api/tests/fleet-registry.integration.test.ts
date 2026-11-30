@@ -64,7 +64,7 @@ const componentPayload = {
 
 describe('tenant-scoped aircraft and component registry', () => {
   beforeAll(async () => {
-    await mongoose.connect(env.MONGODB_URI);
+    await mongoose.connect(env.MONGODB_URI, { dbName: 'aeromaint_fleet_test' });
     await Promise.all([
       User.init(), Organization.init(), Membership.init(), RefreshSession.init(),
       Aircraft.init(), Component.init(),
