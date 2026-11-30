@@ -13,7 +13,7 @@ const maintenanceProgramSchema = new Schema(
     componentCategories: { type: [String], default: [] },
     intervalDays: { type: Number, min: 1, max: 36500, default: null },
     intervalHours: { type: Number, min: 0.1, max: 100000, default: null },
-    intervalCycles: { type: Number, int: true, min: 1, max: 10000000, default: null },
+    intervalCycles: { type: Number, min: 1, max: 10000000, validate: Number.isInteger, default: null },
     dueSoonDays: { type: Number, min: 0, max: 365, default: 30 },
     dueSoonHours: { type: Number, min: 0, max: 10000, default: 25 },
     dueSoonCycles: { type: Number, min: 0, max: 100000, default: 25 },
