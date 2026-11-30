@@ -36,11 +36,14 @@ Milestones are intentionally incremental. A capability is complete only after im
 
 ## Milestone 3 — Aircraft and component registry
 
-- Tenant-scoped aircraft and component records
-- Unique tail-number and component identity constraints
-- Aircraft lifecycle and operational status
-- Maintenance configuration and traceable history
-- Search, filters, sorting, and pagination
+- [x] Tenant-scoped aircraft and component records
+- [x] Unique tail-number, aircraft serial, and component serial constraints per organization
+- [x] Aircraft lifecycle and operational status with safe retirement rules
+- [x] Component installation assignment and status transitions
+- [x] Search, filters, sorting, and bounded pagination
+- [x] Permission-protected CRUD and tenant-boundary integration tests
+- [x] Authenticated React fleet registry with aircraft and component workflows
+- [x] API documentation and security boundaries
 
 ## Milestone 4 — Maintenance planning and work execution
 

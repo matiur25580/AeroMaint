@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
+import { FleetWorkspace } from './FleetWorkspace.js';
 
 type AuthMode = 'login' | 'register';
 interface Session {
@@ -21,12 +22,12 @@ interface ApiResponse<T> {
 }
 
 const modules = [
-  { code: '01', title: 'Fleet registry', description: 'Aircraft identity, configuration, ownership, and operational status.' },
-  { code: '02', title: 'Maintenance planning', description: 'Scheduled tasks, maintenance programs, and upcoming due items.' },
-  { code: '03', title: 'Inspections & findings', description: 'Inspection records, defects, evidence references, and review workflow.' },
-  { code: '04', title: 'Work orders', description: 'Task assignment, execution tracking, approvals, and close-out records.' },
-  { code: '05', title: 'Parts & inventory', description: 'Traceable parts, stock movements, suppliers, and procurement records.' },
-  { code: '06', title: 'Audit & compliance', description: 'Append-only activity history and configurable evidence controls.' },
+  { code: '01', title: 'Maintenance planning', description: 'Scheduled tasks, maintenance programs, and upcoming due items.' },
+  { code: '02', title: 'Inspections & findings', description: 'Inspection records, defects, evidence references, and review workflow.' },
+  { code: '03', title: 'Work orders', description: 'Task assignment, execution tracking, approvals, and close-out records.' },
+  { code: '04', title: 'Parts & inventory', description: 'Traceable parts, stock movements, suppliers, and procurement records.' },
+  { code: '05', title: 'Audit & compliance', description: 'Append-only activity history and configurable evidence controls.' },
+  
 ];
 
 async function loadProfile(accessToken: string): Promise<Session> {
@@ -163,7 +164,7 @@ function App() {
           <span className="api-indicator api-online" />
           <span>{session ? 'Authenticated workspace' : loading ? 'Restoring session' : 'Secure access'}</span>
           {session && <button className="text-button" onClick={() => void signOut()}>Sign out</button>}
-          <span className="environment-label">IDENTITY MILESTONE</span>
+          <span className="environment-label">FLEET REGISTRY</span>
         </div>
       </header>
 
@@ -227,8 +228,9 @@ function App() {
             </div>
           </section>
           {error && <p className="auth-error workspace-error" role="alert">{error}</p>}
+          <FleetWorkspace accessToken={session.accessToken} permissions={session.permissions} />
           <section className="section-heading">
-            <div><div className="eyebrow">PRODUCT MODULES</div><h2>Operational domains</h2></div>
+            <div><div className="eyebrow">UPCOMING PRODUCT MODULES</div><h2>Operational roadmap</h2></div>
             <span className="section-note">ROADMAP PREVIEW</span>
           </section>
           <section className="module-grid" aria-label="Planned product modules">
@@ -242,7 +244,7 @@ function App() {
         </>
       )}
       <footer className="footer">
-        <span>AeroMaint · Identity and tenancy foundation</span>
+        <span>AeroMaint · Aircraft and component registry</span>
         <span>Portfolio project — not an approved aviation maintenance system.</span>
       </footer>
     </main>
