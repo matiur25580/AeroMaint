@@ -4,7 +4,7 @@
 
 AeroMaint is a TypeScript-first MERN application for aviation maintenance organizations, MRO providers, and fleet operators. The product is being built incrementally around aircraft and component records, maintenance planning, inspections, work orders, parts traceability, technician workflows, and auditable operational reporting.
 
-> **Project status:** Milestone 1 foundation and Milestone 2 identity/organization tenancy are implemented on separate review branches. Automated CI and database-backed security validation remain required before treating these capabilities as production-ready. This project is not aviation-certified or a substitute for approved maintenance data and qualified personnel.
+> **Project status:** Milestones 1–3 are implemented on stacked review branches. Milestone 3 passes GitHub Actions typecheck, lint, 26 automated tests, and production build. The milestone PRs remain subject to review and dependency-ordered merging. Independent security/domain validation and production operational hardening are still required; this project is not aviation-certified or a substitute for approved maintenance data and qualified personnel.
 
 ## Product vision
 
