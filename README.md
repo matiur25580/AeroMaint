@@ -76,6 +76,23 @@ Roles are owner, admin, maintenance_manager, technician, and viewer. Protected A
 
 The frontend keeps access tokens in memory; refresh tokens are HttpOnly cookies and are not exposed to JavaScript. MongoDB-backed integration tests exercise registration, refresh replay revocation, logout, tenant-claim mismatch, organization switching, and member-role enforcement.
 
+## Aircraft and component registry
+
+The Milestone 3 registry is available under `/api/v1/fleet` and is always scoped to the authenticated organization. The API supports aircraft create/read/update/retire, component registration against an aircraft, component listing/update/retirement, search, status filters, stable sorting, and bounded pagination.
+
+- `GET /api/v1/fleet/aircraft` — paginated aircraft search and status filtering.
+- `POST /api/v1/fleet/aircraft` — register an aircraft using a tenant-unique tail number and serial number.
+- `GET /api/v1/fleet/aircraft/:aircraftId` — retrieve an aircraft in the active organization.
+- `PATCH /api/v1/fleet/aircraft/:aircraftId` — update validated aircraft attributes and lifecycle status.
+- `DELETE /api/v1/fleet/aircraft/:aircraftId` — retire an aircraft; retirement is blocked while installed components remain.
+- `GET /api/v1/fleet/aircraft/:aircraftId/components` — list components installed on an aircraft.
+- `POST /api/v1/fleet/aircraft/:aircraftId/components` — register a component against an aircraft in the active organization.
+- `GET /api/v1/fleet/components` — paginated component search and filtering.
+- `PATCH /api/v1/fleet/components/:componentId` — update a component and its assignment/status.
+- `DELETE /api/v1/fleet/components/:componentId` — retire a component and clear its aircraft assignment.
+
+Aircraft statuses are `active`, `maintenance`, `grounded`, and `retired`. Component statuses are `serviceable`, `installed`, `unserviceable`, `repair`, and `retired`. Tail numbers, aircraft serial numbers, and component serial numbers are unique within an organization. The frontend exposes the registry to authenticated members and only shows write controls when the server-issued permissions include `fleet:write`.
+
 ## Engineering principles
 
 1. Tenant context must be derived from the authenticated server-side identity, never trusted from a client-supplied organization ID.
