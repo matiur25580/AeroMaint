@@ -29,7 +29,7 @@ organizationRouter.get('/', async (request, response) => {
         organization: { id: String(organization._id), name: organization.name, slug: organization.slug },
         role: membership.role,
         status: membership.status,
-        active: String(membership.organizationId) === auth.organizationId,
+        active: String(organization._id) === auth.organizationId,
       };
     }),
   });
