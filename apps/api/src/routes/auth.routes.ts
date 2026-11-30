@@ -34,7 +34,7 @@ const cookieOptions = {
 };
 
 function clearRefreshCookie(response: Response): void {
-  response.clearCookie(REFRESH_COOKIE, { ...cookieOptions, maxAge: undefined });
+  response.clearCookie(REFRESH_COOKIE, { httpOnly: true, secure: env.NODE_ENV === 'production', sameSite: 'strict', path: '/api/v1/auth' });
 }
 
 function hasTrustedOrigin(request: Request): boolean {
