@@ -139,6 +139,10 @@ fleetRouter.patch('/aircraft/:aircraftId', requirePermission('fleet:write'), asy
   const parsed = aircraftUpdateSchema.safeParse(request.body);
   if (!parsedId.success || !parsed.success || Object.keys(parsed.data ?? {}).length === 0) return badRequest(response, 'A valid aircraft ID and at least one valid field are required.', parsed.success ? undefined : parsed.error.flatten().fieldErrors);
   try {
+    if (parsed.data.status === 'retired') {
+      const assignedComponents = await Component.countDocuments({ organizationId: auth.organizationId, aircraftId: parsedId.data });
+      if (assignedComponents > 0) return response.status(409).json({ error: { code: 'AIRCRAFT_HAS_ASSIGNED_COMPONENTS', message: 'Remove or retire assigned components before retiring this aircraft.' } });
+    }
     const aircraft = await Aircraft.findOneAndUpdate(
       { _id: parsedId.data, organizationId: auth.organizationId },
       { $set: parsed.data },
@@ -159,8 +163,8 @@ fleetRouter.delete('/aircraft/:aircraftId', requirePermission('fleet:write'), as
   if (!parsedId.success) return badRequest(response, 'Invalid aircraft ID.');
   const aircraft = await Aircraft.findOne({ _id: parsedId.data, organizationId: auth.organizationId });
   if (!aircraft) return response.status(404).json({ error: { code: 'AIRCRAFT_NOT_FOUND', message: 'Aircraft record not found.' } });
-  const installedComponents = await Component.countDocuments({ organizationId: auth.organizationId, aircraftId: aircraft._id, status: 'installed' });
-  if (installedComponents > 0) return response.status(409).json({ error: { code: 'AIRCRAFT_HAS_INSTALLED_COMPONENTS', message: 'Remove or retire installed components before retiring this aircraft.' } });
+  const assignedComponents = await Component.countDocuments({ organizationId: auth.organizationId, aircraftId: aircraft._id });
+  if (assignedComponents > 0) return response.status(409).json({ error: { code: 'AIRCRAFT_HAS_ASSIGNED_COMPONENTS', message: 'Remove or retire assigned components before retiring this aircraft.' } });
   aircraft.status = 'retired';
   await aircraft.save();
   response.status(200).json({ data: { id: String(aircraft._id), status: aircraft.status } });
@@ -242,7 +246,14 @@ fleetRouter.patch('/components/:componentId', requirePermission('fleet:write'), 
   }
   Object.assign(current, parsed.data);
   if (parsed.data.status === 'installed' && !current.aircraftId) return badRequest(response, 'An installed component must be assigned to an aircraft.');
-  if (previousStatus === 'installed' && current.status !== 'installed') current.removedAt = new Date();
+  if (previousStatus === 'installed' && current.status !== 'installed') {
+    current.removedAt = new Date();
+    current.aircraftId = null;
+  }
+  if (current.status === 'retired') {
+    current.aircraftId = null;
+    current.removedAt = new Date();
+  }
   if (previousStatus !== 'installed' && current.status === 'installed') current.installedAt = new Date();
   try {
     await current.save();
