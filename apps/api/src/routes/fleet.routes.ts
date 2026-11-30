@@ -71,9 +71,8 @@ const componentListQuerySchema = z.object({
 });
 
 function escapeRegex(value: string): string {
-  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\value.replace(/[.*+?^\${}()|[\]\\]/g, '\\$&')');
+  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
-
 function badRequest(response: Response, message: string, details?: unknown) {
   response.status(400).json({ error: { code: 'VALIDATION_ERROR', message, ...(details ? { details } : {}) } });
 }
