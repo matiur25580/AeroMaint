@@ -93,6 +93,19 @@ The Milestone 3 registry is available under `/api/v1/fleet` and is always scoped
 
 Aircraft statuses are `active`, `maintenance`, `grounded`, and `retired`. Component statuses are `serviceable`, `installed`, `unserviceable`, `repair`, and `retired`. Tail numbers, aircraft serial numbers, and component serial numbers are unique within an organization. The frontend exposes the registry to authenticated members and only shows write controls when the server-issued permissions include `fleet:write`.
 
+## Maintenance planning API — Milestone 4 foundation
+
+The first Milestone 4 backend slice adds tenant-scoped maintenance programs and due-item calculations under `/api/v1/maintenance`.
+
+- `GET /api/v1/maintenance/programs` and `GET /api/v1/maintenance/programs/:programId` — read active-organization programs.
+- `POST /api/v1/maintenance/programs` and `PATCH /api/v1/maintenance/programs/:programId` — management-only program administration.
+- `POST /api/v1/maintenance/programs/:programId/due-items` — create a schedule for an applicable aircraft or component.
+- `GET /api/v1/maintenance/due-items` — list calculated due status using the latest registered aircraft/component usage counters.
+
+Program intervals can be calendar days, airframe/component hours, and/or cycles. Usage baselines are taken from the server-side asset record when a due item is created; a client cannot supply or alter an organization ID or usage baseline. Each calculation returns the source record's update timestamp and a calculation timestamp. Because no flight/telemetry ingestion exists yet, usage-based due status is only as current as the registry counters and must not be presented as live telemetry. Program administration requires the dedicated `maintenance:planning:manage` permission, assigned only to owners, admins, and maintenance managers.
+
+This is the planning foundation only. Inspection execution, findings, work orders, approvals, evidence storage, and a frontend maintenance workspace remain subsequent Milestone 4 work.
+
 ## Engineering principles
 
 1. Tenant context must be derived from the authenticated server-side identity, never trusted from a client-supplied organization ID.
