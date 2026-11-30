@@ -1,4 +1,4 @@
-import { Schema, model, models, type InferSchemaType } from 'mongoose';
+import { Schema, model, models, type InferSchemaType, type Model } from 'mongoose';
 
 const refreshSessionSchema = new Schema(
   {
@@ -17,4 +17,4 @@ const refreshSessionSchema = new Schema(
 );
 
 export type RefreshSessionDocument = InferSchemaType<typeof refreshSessionSchema>;
-export const RefreshSession = models.RefreshSession ?? model('RefreshSession', refreshSessionSchema);
+export const RefreshSession = (models.RefreshSession as Model<RefreshSessionDocument> | undefined) ?? model<RefreshSessionDocument>('RefreshSession', refreshSessionSchema);
