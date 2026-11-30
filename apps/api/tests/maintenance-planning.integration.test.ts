@@ -6,6 +6,9 @@ import { app } from '../src/app.js';
 import { Aircraft } from '../src/models/aircraft.model.js';
 import { MaintenanceDueItem } from '../src/models/maintenance-due-item.model.js';
 import { MaintenanceProgram } from '../src/models/maintenance-program.model.js';
+import { InspectionTemplate } from '../src/models/inspection-template.model.js';
+import { Inspection } from '../src/models/inspection.model.js';
+import { Finding } from '../src/models/finding.model.js';
 import { Membership } from '../src/models/membership.model.js';
 import { Organization } from '../src/models/organization.model.js';
 import { RefreshSession } from '../src/models/refresh-session.model.js';
@@ -56,6 +59,7 @@ describe('tenant-scoped maintenance planning', () => {
     await Promise.all([
       User.init(), Organization.init(), Membership.init(), RefreshSession.init(),
       Aircraft.init(), MaintenanceProgram.init(), MaintenanceDueItem.init(),
+      InspectionTemplate.init(), Inspection.init(), Finding.init(),
     ]);
   });
 
