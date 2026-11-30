@@ -1,5 +1,6 @@
 import type { RequestHandler } from 'express';
 import { Membership } from '../models/membership.model.js';
+import { Organization } from '../models/organization.model.js';
 import { User } from '../models/user.model.js';
 import { permissionsForRole, type Role } from '../authorization/permissions.js';
 import { verifyAccessToken } from '../auth/tokens.js';
@@ -15,7 +16,7 @@ export const authenticate: RequestHandler = async (request, response, next) => {
 
   try {
     const claims = await verifyAccessToken(token);
-    const [user, membership] = await Promise.all([
+    const [user, membership, organization] = await Promise.all([
       User.findOne({ _id: claims.userId, status: 'active' }).select('_id').lean(),
       Membership.findOne({
         _id: claims.membershipId,
@@ -23,9 +24,10 @@ export const authenticate: RequestHandler = async (request, response, next) => {
         organizationId: claims.organizationId,
         status: 'active',
       }).lean(),
+      Organization.findOne({ _id: claims.organizationId, status: 'active' }).select('_id').lean(),
     ]);
 
-    if (!user || !membership) {
+    if (!user || !membership || !organization) {
       response.status(401).json({ error: { code: 'SESSION_NOT_ACTIVE', message: 'The user or organization membership is not active.' } });
       return;
     }
