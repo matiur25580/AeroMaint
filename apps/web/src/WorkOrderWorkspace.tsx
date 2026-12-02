@@ -2,7 +2,7 @@ import {useCallback,useEffect,useMemo,useState,type FormEvent} from 'react';
 type Task={_id:string;title:string;instructions:string;status:'pending'|'completed';estimatedHours:number|null;actualHours:number|null};
 type WorkOrder={_id:string;id:string;number:string;title:string;description:string;priority:string;assetType:'aircraft'|'component';assetId:string;status:string;assignedTo:string|null;tasks:Task[];events:Array<{type:string;details:string;createdAt:string}>};
 type Asset={id:string;tailNumber?:string;serialNumber:string;model?:string;partNumber?:string;description?:string;status:string};
-type Part={_id:string;partNumber:string;description:string};
+
 type Lot={id:string;_id:string;partId:{partNumber:string;description:string}|string;lotNumber:string;serialNumber?:string;quantityOnHand:number;quantityReserved:number;condition:string;expiryDate?:string};
 type Reservation={id:string;_id:string;partId:{partNumber:string;description:string};lotId:{lotNumber:string;serialNumber?:string};quantity:number;status:string;events:Array<{type:string;occurredAt:string}>};
 type Member={user:{id:string;name:string;email:string};role:string;status:string};
@@ -17,7 +17,7 @@ export function WorkOrderWorkspace({accessToken,permissions}:Props){
  const selected=orders.find(o=>o.id===selectedId||o._id===selectedId)||null;
  const assets=assetType==='aircraft'?aircraft:components;
  const technicians=members.filter(m=>m.status==='active'&&m.role==='technician');
- const load=useCallback(async()=>{const [w,a,c,l]=await Promise.all([call<{items:WorkOrder[]}>('/api/v1/work-orders?limit=50',accessToken),call<Asset[]>('/api/v1/fleet/aircraft?limit=100',accessToken),call<Asset[]>('/api/v1/fleet/components?limit=100',accessToken),call<Lot[]>('/api/v1/inventory/lots?condition=serviceable&limit=100',accessToken)]);setOrders(w.items);setAircraft(a);setComponents(c);setLots(l);if(canManage){const m=await call<Member[]>('/api/v1/organizations/members',accessToken);setMembers(m);}},[accessToken,canManage]);
+ const load=useCallback(async()=>{const [w,a,c,l]=await Promise.all([call<WorkOrder[]>('/api/v1/work-orders?limit=50',accessToken),call<Asset[]>('/api/v1/fleet/aircraft?limit=100',accessToken),call<Asset[]>('/api/v1/fleet/components?limit=100',accessToken),call<Lot[]>('/api/v1/inventory/lots?condition=serviceable&limit=100',accessToken)]);setOrders(w);setAircraft(a);setComponents(c);setLots(l);if(canManage){const m=await call<Member[]>('/api/v1/organizations/members',accessToken);setMembers(m);}},[accessToken,canManage]);
  const loadReservations=useCallback(async(id:string)=>{const d=await call<Reservation[]>('/api/v1/work-orders/'+id+'/material-reservations',accessToken);setReservations(d);},[accessToken]);
  useEffect(()=>{void load().catch(e=>setError(e instanceof Error?e.message:'Unable to load work orders.'));},[load]);
  useEffect(()=>{if(selectedId)void loadReservations(selectedId).catch(e=>setError(e instanceof Error?e.message:'Unable to load material reservations.'));else setReservations([]);},[selectedId,loadReservations]);
