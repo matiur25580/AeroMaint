@@ -19,12 +19,12 @@ maintenanceHistoryRouter.get('/history',requirePermission('maintenance:read'),as
  response.status(200).json({data:items.map(item=>({...item,id:String(item._id),organizationId:undefined,assetId:String(item.assetId)})),meta:{page,limit,total,pages:Math.ceil(total/limit)}});
 });
 maintenanceHistoryRouter.get('/reliability/summary',requirePermission('maintenance:read'),async(request,response)=>{
- const auth=request.auth;if(!auth)return;const windowDays=90;const from=new Date(Date.now()-windowDays*86400000);const filter:Record<string,unknown>={organizationId:auth.organizationId};if(auth.role==='technician')filter.assignedTo=auth.userId;
+ const auth=request.auth;if(!auth)return;const windowDays=90;const from=new Date(Date.now()-windowDays*86400000);const filter:Record<string,unknown>={organizationId:auth.organizationId};const aggregateFilter:Record<string,unknown>={organizationId:new mongoose.Types.ObjectId(auth.organizationId)};if(auth.role==='technician'){filter.assignedTo=auth.userId;aggregateFilter.assignedTo=new mongoose.Types.ObjectId(auth.userId);}
  const [overall,byAssetType,byPriority,repeats]=await Promise.all([
-  MaintenanceRecord.aggregate([{$match:filter},{$group:{_id:null,closedWorkOrders:{$sum:1},totalActualHours:{$sum:'$totalActualHours'},averageActualHours:{$avg:'$totalActualHours'}}}]),
-  MaintenanceRecord.aggregate([{$match:filter},{$group:{_id:'$assetType',closedWorkOrders:{$sum:1},actualHours:{$sum:'$totalActualHours'}}},{$sort:{_id:1}}]),
-  MaintenanceRecord.aggregate([{$match:filter},{$group:{_id:'$priority',closedWorkOrders:{$sum:1}}},{$sort:{_id:1}}]),
-  MaintenanceRecord.aggregate([{$match:{...filter,closedAt:{$gte:from}}},{$group:{_id:{assetType:'$assetType',assetId:'$assetId',assetLabel:'$assetLabel',assetSerial:'$assetSerial'},workOrders:{$sum:1},actualHours:{$sum:'$totalActualHours'},lastClosedAt:{$max:'$closedAt'}}},{$match:{workOrders:{$gte:2}}},{$sort:{workOrders:-1,lastClosedAt:-1}},{$limit:20}]),
+  MaintenanceRecord.aggregate([{$match:aggregateFilter},{$group:{_id:null,closedWorkOrders:{$sum:1},totalActualHours:{$sum:'$totalActualHours'},averageActualHours:{$avg:'$totalActualHours'}}}]),
+  MaintenanceRecord.aggregate([{$match:aggregateFilter},{$group:{_id:'$assetType',closedWorkOrders:{$sum:1},actualHours:{$sum:'$totalActualHours'}}},{$sort:{_id:1}}]),
+  MaintenanceRecord.aggregate([{$match:aggregateFilter},{$group:{_id:'$priority',closedWorkOrders:{$sum:1}}},{$sort:{_id:1}}]),
+  MaintenanceRecord.aggregate([{$match:{...aggregateFilter,closedAt:{$gte:from}}},{$group:{_id:{assetType:'$assetType',assetId:'$assetId',assetLabel:'$assetLabel',assetSerial:'$assetSerial'},workOrders:{$sum:1},actualHours:{$sum:'$totalActualHours'},lastClosedAt:{$max:'$closedAt'}}},{$match:{workOrders:{$gte:2}}},{$sort:{workOrders:-1,lastClosedAt:-1}},{$limit:20}]),
  ]);
  const row=overall[0]||{closedWorkOrders:0,totalActualHours:0,averageActualHours:0};
  response.status(200).json({data:{closedWorkOrders:row.closedWorkOrders,totalActualHours:Number((row.totalActualHours||0).toFixed(2)),averageActualHours:Number((row.averageActualHours||0).toFixed(2)),byAssetType,byPriority,repeatWorkAssets:repeats.map(item=>({...item,_id:undefined,assetType:item._id.assetType,assetId:String(item._id.assetId),assetLabel:item._id.assetLabel,assetSerial:item._id.assetSerial})),repeatWorkWindowDays:windowDays,calculatedAt:new Date()}});
