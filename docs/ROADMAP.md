@@ -67,9 +67,6 @@ Milestones are intentionally incremental. A capability is complete only after im
 - [x] Supplier records and draft/submitted purchase orders
 - [x] Controlled receiving with lot/serial traceability and over-receipt prevention
 - [x] Stock receipt movement ledger
-- [x] Work-order material reservations from serviceable inventory lots
-- [x] Controlled issue to work orders with immutable stock movement records
-- [x] Reservation release and active-reservation close/cancel guards
 
 ## Milestone 6 — Audit, reporting, and operational intelligence
 
