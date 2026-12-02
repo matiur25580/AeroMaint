@@ -8,6 +8,10 @@ import { Component } from '../models/component.model.js';
 import { MaintenanceDueItem } from '../models/maintenance-due-item.model.js';
 import { Membership } from '../models/membership.model.js';
 import { WorkOrder, type WorkOrderDocument } from '../models/work-order.model.js';
+import { InventoryLot } from '../models/inventory-lot.model.js';
+import { PartCatalog } from '../models/part-catalog.model.js';
+import { StockMovement } from '../models/stock-movement.model.js';
+import { WorkOrderMaterial } from '../models/work-order-material.model.js';
 
 export const workOrderRouter = Router();
 
@@ -38,6 +42,7 @@ const listSchema = z.object({
 const assignmentSchema = z.object({ userId: idSchema }).strict();
 const taskUpdateSchema = z.object({ status: z.enum(['pending', 'completed']), actualHours: z.number().min(0).max(10000).nullable().optional() }).strict();
 const reviewSchema = z.object({ decision: z.enum(['approved', 'rejected']), notes: z.string().trim().min(3).max(2000) }).strict();
+const reserveMaterialSchema = z.object({ lotId: idSchema, quantity: z.number().int().min(1).max(10000), notes: z.string().trim().max(500).default('') }).strict();
 
 function badRequest(response: Response, message: string, details?: unknown) {
   response.status(400).json({ error: { code: 'VALIDATION_ERROR', message, ...(details ? { details } : {}) } });
@@ -114,6 +119,132 @@ workOrderRouter.get('/:workOrderId', requirePermission('maintenance:read'), asyn
   const order = await WorkOrder.findOne(filter).lean();
   if (!order) return notFound(response);
   response.status(200).json({ data: serialize(order) });
+});
+
+workOrderRouter.get('/:workOrderId/material-reservations', requirePermission('maintenance:read'), async (request, response) => {
+  const auth = request.auth;
+  if (!auth) return;
+  const id = idSchema.safeParse(request.params.workOrderId);
+  if (!id.success) return badRequest(response, 'Invalid work order ID.');
+  const orderFilter: Record<string, unknown> = { _id: id.data, organizationId: auth.organizationId };
+  if (auth.role === 'technician') orderFilter.assignedTo = auth.userId;
+  const order = await WorkOrder.findOne(orderFilter).select('_id').lean();
+  if (!order) return notFound(response);
+  const items = await WorkOrderMaterial.find({ organizationId: auth.organizationId, workOrderId: order._id })
+    .populate('partId', 'partNumber description manufacturer')
+    .populate('lotId', 'lotNumber serialNumber expiryDate condition locationId')
+    .sort({ createdAt: 1 }).lean();
+  response.status(200).json({ data: items.map((item) => ({ ...item, id: String(item._id), organizationId: undefined })) });
+});
+
+workOrderRouter.post('/:workOrderId/material-reservations', requirePermission('maintenance:planning:manage'), async (request, response) => {
+  const auth = request.auth;
+  if (!auth) return;
+  const id = idSchema.safeParse(request.params.workOrderId);
+  const parsed = reserveMaterialSchema.safeParse(request.body);
+  if (!id.success || !parsed.success) return badRequest(response, 'Provide a valid work order, serviceable stock lot and positive quantity.', parsed.success ? undefined : parsed.error.flatten().fieldErrors);
+  const order = await WorkOrder.findOne({ _id: id.data, organizationId: auth.organizationId });
+  if (!order) return notFound(response);
+  if (!['open', 'assigned'].includes(order.status)) return badRequest(response, 'Materials can only be reserved for open or assigned work orders.');
+  const lot = await InventoryLot.findOne({
+    _id: parsed.data.lotId, organizationId: auth.organizationId, condition: 'serviceable',
+    $or: [{ expiryDate: null }, { expiryDate: { $gt: new Date() } }],
+  }).lean();
+  if (!lot) return response.status(404).json({ error: { code: 'SERVICEABLE_LOT_NOT_FOUND', message: 'A non-expired serviceable stock lot in this organization is required.' } });
+  const part = await PartCatalog.findOne({ _id: lot.partId, organizationId: auth.organizationId, status: 'active' }).select('_id serialControlled').lean();
+  if (!part) return response.status(409).json({ error: { code: 'PART_UNAVAILABLE', message: 'The part is not active in this organization.' } });
+  if (part.serialControlled && parsed.data.quantity !== 1) return badRequest(response, 'Serialized parts must be reserved one unit at a time.');
+  const reservedLot = await InventoryLot.findOneAndUpdate({
+    _id: lot._id, organizationId: auth.organizationId, condition: 'serviceable',
+    $or: [{ expiryDate: null }, { expiryDate: { $gt: new Date() } }],
+    $expr: { $lte: [{ $add: ['$quantityReserved', parsed.data.quantity] }, '$quantityOnHand'] },
+  }, { $inc: { quantityReserved: parsed.data.quantity } }, { new: true });
+  if (!reservedLot) return response.status(409).json({ error: { code: 'INSUFFICIENT_AVAILABLE_STOCK', message: 'The selected lot no longer has enough available serviceable stock.' } });
+  try {
+    const reservation = await WorkOrderMaterial.create({
+      organizationId: auth.organizationId, workOrderId: order._id, partId: lot.partId, lotId: lot._id,
+      quantity: parsed.data.quantity, status: 'reserved', reservedBy: auth.userId, reservedAt: new Date(),
+      events: [{ type: 'reserved', actorId: auth.userId, quantity: parsed.data.quantity, occurredAt: new Date(), notes: parsed.data.notes }],
+    });
+    addEvent(order, auth.userId, 'material_reserved', 'Reserved ' + parsed.data.quantity + ' unit(s) from lot ' + lot.lotNumber + '.');
+    await order.save();
+    response.status(201).json({ data: { ...reservation.toObject(), id: String(reservation._id), organizationId: undefined } });
+  } catch (error) {
+    await InventoryLot.updateOne({ _id: lot._id, organizationId: auth.organizationId }, { $inc: { quantityReserved: -parsed.data.quantity } });
+    throw error;
+  }
+});
+
+workOrderRouter.post('/:workOrderId/material-reservations/:reservationId/issue', requirePermission('maintenance:write'), async (request, response) => {
+  const auth = request.auth;
+  if (!auth) return;
+  const id = idSchema.safeParse(request.params.workOrderId);
+  const reservationId = idSchema.safeParse(request.params.reservationId);
+  if (!id.success || !reservationId.success) return badRequest(response, 'Invalid work order or reservation ID.');
+  const order = await WorkOrder.findOne({ _id: id.data, organizationId: auth.organizationId });
+  if (!order) return notFound(response);
+  if (!['assigned', 'in_progress'].includes(order.status)) return badRequest(response, 'Parts can only be issued to an assigned or in-progress work order.');
+  if (auth.role === 'technician' && String(order.assignedTo) !== auth.userId) return notFound(response);
+  const reservation = await WorkOrderMaterial.findOneAndUpdate({
+    _id: reservationId.data, organizationId: auth.organizationId, workOrderId: order._id, status: 'reserved',
+  }, { $set: { status: 'issuing' } }, { new: true });
+  if (!reservation) return response.status(409).json({ error: { code: 'RESERVATION_NOT_ISSUABLE', message: 'Only an active reservation can be issued.' } });
+  const lot = await InventoryLot.findOneAndUpdate({
+    _id: reservation.lotId, organizationId: auth.organizationId,
+    quantityReserved: { $gte: reservation.quantity }, quantityOnHand: { $gte: reservation.quantity },
+  }, { $inc: { quantityReserved: -reservation.quantity, quantityOnHand: -reservation.quantity } }, { new: true });
+  if (!lot) {
+    await WorkOrderMaterial.updateOne({ _id: reservation._id, status: 'issuing' }, { $set: { status: 'reserved' } });
+    return response.status(409).json({ error: { code: 'LOT_BALANCE_CHANGED', message: 'The lot balance changed; the reservation remains active.' } });
+  }
+  try {
+    await StockMovement.create({
+      organizationId: auth.organizationId, partId: reservation.partId, lotId: reservation.lotId,
+      type: 'issue', quantity: reservation.quantity, fromLocationId: lot.locationId, toLocationId: null,
+      referenceType: 'work_order', referenceId: order._id,
+      notes: 'Issued against work order ' + order.number, performedBy: auth.userId, occurredAt: new Date(),
+    });
+    const issued = await WorkOrderMaterial.findOneAndUpdate({ _id: reservation._id, status: 'issuing' }, {
+      $set: { status: 'issued', issuedBy: auth.userId, issuedAt: new Date() },
+      $push: { events: { type: 'issued', actorId: auth.userId, quantity: reservation.quantity, occurredAt: new Date(), notes: 'Issued to work order ' + order.number } },
+    }, { new: true });
+    if (!issued) throw new Error('Reservation issue state could not be finalized.');
+    addEvent(order, auth.userId, 'material_issued', 'Issued ' + reservation.quantity + ' unit(s) to work order ' + order.number + '.');
+    await order.save();
+    response.status(200).json({ data: { ...issued.toObject(), id: String(issued._id), organizationId: undefined } });
+  } catch (error) {
+    await InventoryLot.updateOne({ _id: lot._id, organizationId: auth.organizationId }, { $inc: { quantityReserved: reservation.quantity, quantityOnHand: reservation.quantity } });
+    await WorkOrderMaterial.updateOne({ _id: reservation._id, status: 'issuing' }, { $set: { status: 'reserved' } });
+    throw error;
+  }
+});
+
+workOrderRouter.post('/:workOrderId/material-reservations/:reservationId/release', requirePermission('maintenance:planning:manage'), async (request, response) => {
+  const auth = request.auth;
+  if (!auth) return;
+  const id = idSchema.safeParse(request.params.workOrderId);
+  const reservationId = idSchema.safeParse(request.params.reservationId);
+  if (!id.success || !reservationId.success) return badRequest(response, 'Invalid work order or reservation ID.');
+  const order = await WorkOrder.findOne({ _id: id.data, organizationId: auth.organizationId });
+  if (!order) return notFound(response);
+  const reservation = await WorkOrderMaterial.findOneAndUpdate({
+    _id: reservationId.data, organizationId: auth.organizationId, workOrderId: order._id, status: 'reserved',
+  }, { $set: { status: 'releasing' } }, { new: true });
+  if (!reservation) return response.status(409).json({ error: { code: 'RESERVATION_NOT_RELEASABLE', message: 'Only an active reservation can be released.' } });
+  const lot = await InventoryLot.findOneAndUpdate({
+    _id: reservation.lotId, organizationId: auth.organizationId, quantityReserved: { $gte: reservation.quantity },
+  }, { $inc: { quantityReserved: -reservation.quantity } }, { new: true });
+  if (!lot) {
+    await WorkOrderMaterial.updateOne({ _id: reservation._id, status: 'releasing' }, { $set: { status: 'reserved' } });
+    return response.status(409).json({ error: { code: 'LOT_RESERVATION_BALANCE_CHANGED', message: 'The lot reservation balance changed; no release was recorded.' } });
+  }
+  const released = await WorkOrderMaterial.findOneAndUpdate({ _id: reservation._id, status: 'releasing' }, {
+    $set: { status: 'released', releasedBy: auth.userId, releasedAt: new Date() },
+    $push: { events: { type: 'released', actorId: auth.userId, quantity: reservation.quantity, occurredAt: new Date(), notes: 'Reservation released' } },
+  }, { new: true });
+  addEvent(order, auth.userId, 'material_reservation_released', 'Released ' + reservation.quantity + ' reserved unit(s).');
+  await order.save();
+  response.status(200).json({ data: { ...released?.toObject(), id: String(released?._id), organizationId: undefined } });
 });
 
 workOrderRouter.post('/:workOrderId/open', requirePermission('maintenance:planning:manage'), async (request, response) => {
