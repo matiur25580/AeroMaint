@@ -176,3 +176,16 @@ APIs: `GET/POST /api/v1/work-orders/:workOrderId/material-reservations`, `POST /
 APIs: `GET /api/v1/maintenance/history` and `GET /api/v1/maintenance/reliability/summary`.
 
 See [Milestones 7–8 documentation](docs/milestones-7-8-work-order-materials-maintenance-history.md). Repeat-work metrics are descriptive only, not predictive reliability or airworthiness decisions. No component installation confirmation, return-to-stock, transaction reconciliation, telemetry, predictive model or approved maintenance release is implemented.
+
+
+## Maintenance alerts & escalation — Milestone 9
+
+A management-only in-app alert queue is available under `/api/v1/maintenance/alerts`. Authorized maintenance managers can evaluate a bounded page of tenant-scoped due items, review deduplicated alerts, and acknowledge them. Evaluation recalculates due status from the current tenant-owned aircraft/component counters and the source maintenance program. Alerts are keyed uniquely by organization and due item, so repeated evaluation refreshes an existing alert rather than creating duplicates. Completed or no-longer-due items resolve their active alert; an item that becomes due again reopens its alert.
+
+Escalation is deterministic: due-soon items are warnings, overdue items are high severity, and items at least seven calendar days overdue are critical. The React management workspace displays active and resolved alerts and supports evaluation and acknowledgement. Only roles with `maintenance:planning:manage` can evaluate, list or acknowledge the queue.
+
+- `POST /api/v1/maintenance/alerts/evaluate` — evaluate a bounded page (`page`, `limit` up to 250) of due items.
+- `GET /api/v1/maintenance/alerts?page=1&limit=25&status=open&severity=critical` — paginated alert inbox.
+- `POST /api/v1/maintenance/alerts/:alertId/acknowledge` — acknowledge an active alert.
+
+Evaluation is explicitly on-demand; no scheduler, external message delivery, predictive reliability, aircraft telemetry or maintenance-release decision is implemented. A critical alert is an operational review signal, not an airworthiness determination.
