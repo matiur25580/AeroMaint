@@ -52,14 +52,15 @@ describe('work-order material control and maintenance history',()=>{
   const afterIssue=await InventoryLot.findById(lot._id).lean();expect(afterIssue?.quantityOnHand).toBe(1);expect(afterIssue?.quantityReserved).toBe(0);
   expect(await StockMovement.countDocuments({organizationId:owner.organizationId,type:'issue',referenceType:'work_order',referenceId:workId})).toBe(1);
   const second=await request(app).post('/api/v1/work-orders/'+workId+'/material-reservations').set(auth(owner.accessToken)).send({lotId:String(lot._id),quantity:1}).expect(201);
-  await request(app).post('/api/v1/work-orders/'+workId+'/material-reservations/'+second.body.data.id+'/release').set(auth(owner.accessToken)).expect(200);
-  expect((await InventoryLot.findById(lot._id).lean())?.quantityReserved).toBe(0);
   await request(app).post('/api/v1/work-orders/'+workId+'/start').set(auth(techToken)).expect(200);
   const current=await request(app).get('/api/v1/work-orders/'+workId).set(auth(techToken)).expect(200);
   const taskId=current.body.data.tasks[0]._id;
   await request(app).patch('/api/v1/work-orders/'+workId+'/tasks/'+taskId).set(auth(techToken)).send({status:'completed',actualHours:1.25}).expect(200);
   await request(app).post('/api/v1/work-orders/'+workId+'/submit-review').set(auth(techToken)).expect(200);
   await request(app).post('/api/v1/work-orders/'+workId+'/review').set(auth(reviewerToken)).send({decision:'approved',notes:'Task and issued material traceability reviewed.'}).expect(200);
+  await request(app).post('/api/v1/work-orders/'+workId+'/close').set(auth(reviewerToken)).expect(400);
+  await request(app).post('/api/v1/work-orders/'+workId+'/material-reservations/'+second.body.data.id+'/release').set(auth(owner.accessToken)).expect(200);
+  expect((await InventoryLot.findById(lot._id).lean())?.quantityReserved).toBe(0);
   const closed=await request(app).post('/api/v1/work-orders/'+workId+'/close').set(auth(reviewerToken)).expect(200);
   expect(closed.body.data.status).toBe('closed');expect(closed.body.data.maintenanceRecordId).toBeTruthy();
   const record=await MaintenanceRecord.findOne({organizationId:owner.organizationId,workOrderId:workId}).lean();
