@@ -17,4 +17,13 @@ describe('role permissions', () => {
     expect(hasPermission('viewer', 'fleet:read')).toBe(true);
     expect(hasPermission('viewer', 'fleet:write')).toBe(false);
   });
+  it('grants inventory management to maintenance managers but not technicians', () => {
+    expect(hasPermission('maintenance_manager', 'inventory:manage')).toBe(true);
+    expect(hasPermission('maintenance_manager', 'procurement:manage')).toBe(true);
+    expect(hasPermission('technician', 'inventory:read')).toBe(true);
+    expect(hasPermission('technician', 'inventory:manage')).toBe(false);
+    expect(hasPermission('technician', 'procurement:manage')).toBe(false);
+    expect(hasPermission('viewer', 'inventory:manage')).toBe(false);
+  });
+
 });
