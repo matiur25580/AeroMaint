@@ -198,6 +198,7 @@ workOrderRouter.post('/:workOrderId/material-reservations/:reservationId/issue',
     await WorkOrderMaterial.updateOne({ _id: reservation._id, status: 'issuing' }, { $set: { status: 'reserved' } });
     return response.status(409).json({ error: { code: 'LOT_BALANCE_CHANGED', message: 'The lot balance changed; the reservation remains active.' } });
   }
+  let movementRecorded = false;
   try {
     await StockMovement.create({
       organizationId: auth.organizationId, partId: reservation.partId, lotId: reservation.lotId,
@@ -205,6 +206,7 @@ workOrderRouter.post('/:workOrderId/material-reservations/:reservationId/issue',
       referenceType: 'work_order', referenceId: order._id,
       notes: 'Issued against work order ' + order.number, performedBy: auth.userId, occurredAt: new Date(),
     });
+    movementRecorded = true;
     const issued = await WorkOrderMaterial.findOneAndUpdate({ _id: reservation._id, status: 'issuing' }, {
       $set: { status: 'issued', issuedBy: auth.userId, issuedAt: new Date() },
       $push: { events: { type: 'issued', actorId: auth.userId, quantity: reservation.quantity, occurredAt: new Date(), notes: 'Issued to work order ' + order.number } },
@@ -214,8 +216,10 @@ workOrderRouter.post('/:workOrderId/material-reservations/:reservationId/issue',
     await order.save();
     response.status(200).json({ data: { ...issued.toObject(), id: String(issued._id), organizationId: undefined } });
   } catch (error) {
-    await InventoryLot.updateOne({ _id: lot._id, organizationId: auth.organizationId }, { $inc: { quantityReserved: reservation.quantity, quantityOnHand: reservation.quantity } });
-    await WorkOrderMaterial.updateOne({ _id: reservation._id, status: 'issuing' }, { $set: { status: 'reserved' } });
+    if (!movementRecorded) {
+      await InventoryLot.updateOne({ _id: lot._id, organizationId: auth.organizationId }, { $inc: { quantityReserved: reservation.quantity, quantityOnHand: reservation.quantity } });
+      await WorkOrderMaterial.updateOne({ _id: reservation._id, status: 'issuing' }, { $set: { status: 'reserved' } });
+    }
     throw error;
   }
 });
@@ -378,6 +382,7 @@ workOrderRouter.post('/:workOrderId/close', requirePermission('maintenance:plann
     addEvent(order, auth.userId, 'closed', 'Approved maintenance work order closed.', 'approved', 'closed');
     await order.save();
   }
+  if (order.dueItemId) await MaintenanceDueItem.updateOne({ _id: order.dueItemId, organizationId: auth.organizationId }, { $set: { status: 'completed', completedAt: order.closedAt ?? new Date() } });
   let record = await MaintenanceRecord.findOne({ organizationId: auth.organizationId, workOrderId: order._id });
   if (!record) {
     const asset = order.assetType === 'aircraft'
@@ -418,6 +423,8 @@ workOrderRouter.post('/:workOrderId/cancel', requirePermission('maintenance:plan
   const order = await WorkOrder.findOne({ _id: id.data, organizationId: auth.organizationId });
   if (!order) return notFound(response);
   if (!['draft', 'open', 'assigned'].includes(order.status)) return badRequest(response, 'Only draft, open, or assigned work orders can be cancelled.');
+  const outstanding = await WorkOrderMaterial.exists({ organizationId: auth.organizationId, workOrderId: order._id, status: { $in: ['reserved', 'issuing', 'releasing'] } });
+  if (outstanding) return badRequest(response, 'Release every reserved material before cancelling the work order.');
   const previous = order.status;
   order.status = 'cancelled';
   order.cancelledAt = new Date();
