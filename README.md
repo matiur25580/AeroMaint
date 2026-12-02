@@ -176,3 +176,68 @@ APIs: `GET/POST /api/v1/work-orders/:workOrderId/material-reservations`, `POST /
 APIs: `GET /api/v1/maintenance/history` and `GET /api/v1/maintenance/reliability/summary`.
 
 See [Milestones 7–8 documentation](docs/milestones-7-8-work-order-materials-maintenance-history.md). Repeat-work metrics are descriptive only, not predictive reliability or airworthiness decisions. No component installation confirmation, return-to-stock, transaction reconciliation, telemetry, predictive model or approved maintenance release is implemented.
+
+
+---
+
+## Product brief & intended users
+
+**Primary users:** MRO operations leaders, maintenance planners, licensed engineers, technicians, inventory controllers, quality reviewers and aviation auditors.
+
+**Core value:** Bring fleet identity, maintenance execution, material traceability and review accountability into one tenant-scoped operational workspace. The system is designed around traceable records and explicit human approval rather than opaque automation.
+
+## Enterprise capability map
+
+| Capability area | Operational value |
+|---|---|
+| Fleet & component registry | Consistent asset identity, lifecycle visibility and tenant-safe lookup |
+| Maintenance planning | Calendar/hour/cycle due-item visibility with source and calculation timestamps |
+| Work-order execution | Assigned work, task completion, material control and independent review |
+| Parts & procurement | Lot-aware stock, reservations, issue/release and movement history |
+| Maintenance intelligence | Immutable close-out snapshots and descriptive repeat-work summaries |
+| Governance | Role-based access, organization isolation and actor-attributed audit history |
+
+## Architecture & engineering approach
+
+The application follows a TypeScript MERN workspace architecture: React/Vite client, Express API, MongoDB/Mongoose persistence, Zod boundary validation and domain-oriented API modules. See the repository's architecture and security documents for the authoritative implementation details. API contracts and lifecycle rules should remain server-enforced; the browser is not an authorization boundary.
+
+## Security, privacy & operational controls
+
+- Derive organization scope from the authenticated membership; never accept a client-supplied tenant identifier as authority.
+- Apply least-privilege permissions to registry, planning, work-order, inventory and review actions.
+- Preserve immutable event/history records for operationally significant transitions.
+- Keep secrets out of source control; use HTTPS, secure cookie settings, managed secrets, backups and monitored deployments in shared environments.
+- Treat aviation maintenance records as safety-relevant and require qualified personnel and approved source data.
+
+## Quality and local verification
+
+Run the existing repository scripts: `npm run typecheck`, `npm run lint`, `npm test` and `npm run build`. CI results should be checked on the corresponding branch/PR; README statements do not replace a successful CI run.
+
+## Illustrative dashboard gallery
+
+The following 12 dashboard concepts are **illustrative UI mockups**, not captured production screens, live data, or proof that every visual control is implemented. All sample figures and records are fictional. They are included to communicate the intended information architecture.
+
+![AeroMaint — twelve illustrative dashboard screens, arranged vertically](docs/assets/dashboard-gallery.svg)
+
+### Gallery index
+
+1. Fleet operations overview — fleet status and maintenance workload.
+2. Aircraft registry — aircraft identity and lifecycle records.
+3. Component traceability — installed component and serial visibility.
+4. Maintenance planning — due-item horizon and planning workload.
+5. Inspection workspace — inspection templates, findings and completion.
+6. Work-order command center — priority, assignment and lifecycle.
+7. Technician execution — tasks, hours and review hand-off.
+8. Parts and inventory — lots, availability and expiry watch.
+9. Material reservations — work-order allocation and issue controls.
+10. Maintenance history — approved close-out snapshots.
+11. Reliability intelligence — descriptive repeat-work trends.
+12. Audit and governance — membership, permissions and event history.
+
+## Roadmap & honest scope
+
+Use the milestone sections above and `docs/ROADMAP.md` as the source of truth for delivered functionality. Potential next increments include controlled evidence-storage integration, verified usage-counter ingestion, stronger concurrency controls for inventory, observability, backup/restore drills and independent aviation-domain/security review. These are roadmap candidates, not claims of completed functionality.
+
+## Production-readiness checklist
+
+Before any real operational use, complete threat modelling, independent security review, secrets management, TLS, rate-limit and abuse testing, database backup/restore drills, audit retention policy, observability/alerting, disaster recovery, accessibility review and validation by qualified aviation stakeholders. This portfolio project is not an approved maintenance or airworthiness system.
