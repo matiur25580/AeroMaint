@@ -12,6 +12,7 @@ import { InventoryLot } from '../models/inventory-lot.model.js';
 import { PartCatalog } from '../models/part-catalog.model.js';
 import { StockMovement } from '../models/stock-movement.model.js';
 import { WorkOrderMaterial } from '../models/work-order-material.model.js';
+import { MaintenanceRecord } from '../models/maintenance-record.model.js';
 
 export const workOrderRouter = Router();
 
@@ -365,15 +366,48 @@ workOrderRouter.post('/:workOrderId/close', requirePermission('maintenance:plann
   if (!id.success) return badRequest(response, 'Invalid work order ID.');
   const order = await WorkOrder.findOne({ _id: id.data, organizationId: auth.organizationId });
   if (!order) return notFound(response);
-  if (order.status !== 'approved') return badRequest(response, 'Only approved work orders can be closed.');
-  if (String(order.createdBy) === auth.userId || (order.assignedTo && String(order.assignedTo) === auth.userId)) {
+  if (!['approved', 'closed'].includes(order.status)) return badRequest(response, 'Only approved work orders can be closed.');
+  if (order.status === 'approved' && (String(order.createdBy) === auth.userId || (order.assignedTo && String(order.assignedTo) === auth.userId))) {
     return response.status(403).json({ error: { code: 'INDEPENDENT_REVIEW_REQUIRED', message: 'The creator and assigned technician cannot close their own work order.' } });
   }
-  order.status = 'closed';
-  order.closedAt = new Date();
-  addEvent(order, auth.userId, 'closed', 'Approved maintenance work order closed.', 'approved', 'closed');
-  await order.save();
-  response.status(200).json({ data: serialize(order) });
+  if (order.status === 'approved') {
+    const outstanding = await WorkOrderMaterial.exists({ organizationId: auth.organizationId, workOrderId: order._id, status: { $in: ['reserved', 'issuing', 'releasing'] } });
+    if (outstanding) return badRequest(response, 'Release or issue every reserved material before closing the work order.');
+    order.status = 'closed';
+    order.closedAt = new Date();
+    addEvent(order, auth.userId, 'closed', 'Approved maintenance work order closed.', 'approved', 'closed');
+    await order.save();
+  }
+  let record = await MaintenanceRecord.findOne({ organizationId: auth.organizationId, workOrderId: order._id });
+  if (!record) {
+    const asset = order.assetType === 'aircraft'
+      ? await Aircraft.findOne({ _id: order.assetId, organizationId: auth.organizationId }).lean()
+      : await Component.findOne({ _id: order.assetId, organizationId: auth.organizationId }).lean();
+    if (!asset) return response.status(409).json({ error: { code: 'MAINTENANCE_ASSET_UNAVAILABLE', message: 'The asset snapshot cannot be created because the source asset is unavailable.' } });
+    const lastCloseEvent = [...order.events].reverse().find((event) => event.type === 'closed');
+    const usageSnapshot = order.assetType === 'aircraft'
+      ? { airframeHours: (asset as { totalAirframeHours: number }).totalAirframeHours, aircraftCycles: (asset as { totalCycles: number }).totalCycles }
+      : { componentHours: (asset as { timeSinceNewHours: number }).timeSinceNewHours, componentCycles: (asset as { cyclesSinceNew: number }).cyclesSinceNew };
+    try {
+      record = await MaintenanceRecord.create({
+        organizationId: auth.organizationId, workOrderId: order._id, workOrderNumber: order.number,
+        title: order.title, description: order.description, priority: order.priority,
+        assetType: order.assetType, assetId: order.assetId,
+        assetLabel: order.assetType === 'aircraft' ? (asset as { tailNumber: string }).tailNumber : (asset as { partNumber: string }).partNumber,
+        assetSerial: order.assetType === 'aircraft' ? (asset as { serialNumber: string }).serialNumber : (asset as { serialNumber: string }).serialNumber,
+        dueItemId: order.dueItemId, assignedTo: order.assignedTo,
+        tasks: order.tasks.map((task) => ({ title: task.title, instructions: task.instructions, estimatedHours: task.estimatedHours, actualHours: task.actualHours, completedBy: task.completedBy, completedAt: task.completedAt })),
+        totalActualHours: order.tasks.reduce((sum, task) => sum + (task.actualHours ?? 0), 0),
+        reviewedBy: order.review.reviewedBy, reviewNotes: order.review.notes, reviewedAt: order.review.reviewedAt,
+        closedBy: lastCloseEvent?.actorId ?? auth.userId, closedAt: order.closedAt ?? new Date(), usageSnapshot,
+      });
+    } catch (error) {
+      if (!(error && typeof error === 'object' && 'code' in error && error.code === 11000)) throw error;
+      record = await MaintenanceRecord.findOne({ organizationId: auth.organizationId, workOrderId: order._id });
+      if (!record) throw error;
+    }
+  }
+  response.status(200).json({ data: { ...serialize(order), maintenanceRecordId: String(record._id) } });
 });
 
 workOrderRouter.post('/:workOrderId/cancel', requirePermission('maintenance:planning:manage'), async (request, response) => {
