@@ -161,16 +161,19 @@ workOrderRouter.post('/:workOrderId/material-reservations', requirePermission('m
     $expr: { $lte: [{ $add: ['$quantityReserved', parsed.data.quantity] }, '$quantityOnHand'] },
   }, { $inc: { quantityReserved: parsed.data.quantity } }, { new: true });
   if (!reservedLot) return response.status(409).json({ error: { code: 'INSUFFICIENT_AVAILABLE_STOCK', message: 'The selected lot no longer has enough available serviceable stock.' } });
+  let createdReservationId: mongoose.Types.ObjectId | null = null;
   try {
     const reservation = await WorkOrderMaterial.create({
       organizationId: auth.organizationId, workOrderId: order._id, partId: lot.partId, lotId: lot._id,
       quantity: parsed.data.quantity, status: 'reserved', reservedBy: auth.userId, reservedAt: new Date(),
       events: [{ type: 'reserved', actorId: auth.userId, quantity: parsed.data.quantity, occurredAt: new Date(), notes: parsed.data.notes }],
     });
+    createdReservationId = reservation._id;
     addEvent(order, auth.userId, 'material_reserved', 'Reserved ' + parsed.data.quantity + ' unit(s) from lot ' + lot.lotNumber + '.');
     await order.save();
     response.status(201).json({ data: { ...reservation.toObject(), id: String(reservation._id), organizationId: undefined } });
   } catch (error) {
+    if (createdReservationId) await WorkOrderMaterial.deleteOne({ _id: createdReservationId, organizationId: auth.organizationId });
     await InventoryLot.updateOne({ _id: lot._id, organizationId: auth.organizationId }, { $inc: { quantityReserved: -parsed.data.quantity } });
     throw error;
   }
@@ -247,6 +250,11 @@ workOrderRouter.post('/:workOrderId/material-reservations/:reservationId/release
     $set: { status: 'released', releasedBy: auth.userId, releasedAt: new Date() },
     $push: { events: { type: 'released', actorId: auth.userId, quantity: reservation.quantity, occurredAt: new Date(), notes: 'Reservation released' } },
   }, { new: true });
+  if (!released) {
+    await InventoryLot.updateOne({ _id: lot._id, organizationId: auth.organizationId }, { $inc: { quantityReserved: reservation.quantity } });
+    await WorkOrderMaterial.updateOne({ _id: reservation._id, status: 'releasing' }, { $set: { status: 'reserved' } });
+    return response.status(409).json({ error: { code: 'RESERVATION_RELEASE_CONFLICT', message: 'Reservation state changed; no release was finalized.' } });
+  }
   addEvent(order, auth.userId, 'material_reservation_released', 'Released ' + reservation.quantity + ' reserved unit(s).');
   await order.save();
   response.status(200).json({ data: { ...released?.toObject(), id: String(released?._id), organizationId: undefined } });
