@@ -133,3 +133,26 @@ AeroMaint is a software engineering portfolio project. It is not an approved mai
 - `POST /:workOrderId/cancel` — cancel a draft, open, or assigned work order.
 
 Transitions are explicit; client-supplied organization IDs and assignee roles are not trusted. The creator and assigned technician cannot review or close their own work. Task completion and status changes append server-authored work-order events. Part references, inventory deductions, uploaded evidence, and regulatory release remain out of scope.
+
+## Parts, procurement & inventory — Milestone 5
+
+- Organization-scoped part master, supplier and inventory location registers.
+- Draft purchase orders with validated supplier and part references, explicit submission, and controlled receiving.
+- Receiving creates traceable lots/serial records and stock receipt ledger entries; over-receiving is rejected.
+- Serialized parts require one serial number per receipt and serial numbers are unique within an organization.
+- APIs are under `/api/v1/inventory`: `/parts`, `/suppliers`, `/locations`, `/purchase-orders`, `/purchase-orders/:id/submit`, `/purchase-orders/:id/receive`, and `/lots`.
+
+See [Milestone 5 documentation](docs/milestone-5-parts-procurement.md).
+
+## Inventory audit & operational intelligence — Milestone 6
+
+- Append-only stock movement and inventory audit ledgers record receiving and master-data/procurement lifecycle changes.
+- Paginated movement and audit history.
+- Inventory summary includes available/on-hand/reserved totals, low-stock thresholds, expiring and expired lots, and purchase-order status counts.
+- React inventory workspace provides part/supplier/location creation, purchase-order receiving, lot visibility and audit reporting.
+
+APIs: `GET /api/v1/inventory/reports/summary`, `GET /api/v1/inventory/movements`, and `GET /api/v1/inventory/audit`.
+
+See [Milestone 6 documentation](docs/milestone-6-inventory-audit-intelligence.md).
+
+**Scope boundary:** No work-order reservation/issue, stock transfer/adjustment, cycle-count reconciliation, supplier accreditation, certificate authenticity verification, airworthiness release, file upload or aviation compliance certification is implemented. Supplier/certificate references are metadata only.

@@ -63,17 +63,19 @@ Milestones are intentionally incremental. A capability is complete only after im
 
 ## Milestone 5 — Parts and procurement
 
-- Part master and inventory locations
-- Stock movement and traceability
-- Supplier records and purchase orders
-- Receiving and issue workflows
+- [x] Organization-scoped part master and inventory locations
+- [x] Supplier records and draft/submitted purchase orders
+- [x] Controlled receiving with lot/serial traceability and over-receipt prevention
+- [x] Stock receipt movement ledger
+- [ ] Work-order reservation and stock issue workflows (future milestone)
 
 ## Milestone 6 — Audit, reporting, and operational intelligence
 
-- Append-only audit events
-- Operational dashboards and exportable reports
-- Notifications and escalation rules
-- Performance, observability, backup, and security hardening
+- [x] Append-only stock movement and inventory audit events
+- [x] Operational inventory dashboard with low-stock, expiry, and purchase-order status summaries
+- [x] Paginated stock movement and audit history
+- [ ] Notifications and escalation rules
+- [ ] Performance, observability, backup, and security hardening
 
 ## Explicit non-goals for the initial milestones
 

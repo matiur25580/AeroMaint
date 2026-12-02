@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { FleetWorkspace } from './FleetWorkspace.js';
+import { InventoryWorkspace } from './InventoryWorkspace.js';
 
 type AuthMode = 'login' | 'register';
 interface Session {
@@ -22,11 +23,11 @@ interface ApiResponse<T> {
 }
 
 const modules = [
-  { code: '01', title: 'Maintenance planning', description: 'Scheduled tasks, maintenance programs, and upcoming due items.' },
-  { code: '02', title: 'Inspections & findings', description: 'Inspection records, defects, evidence references, and review workflow.' },
-  { code: '03', title: 'Work orders', description: 'Task assignment, execution tracking, approvals, and close-out records.' },
-  { code: '04', title: 'Parts & inventory', description: 'Traceable parts, stock movements, suppliers, and procurement records.' },
-  { code: '05', title: 'Audit & compliance', description: 'Append-only activity history and configurable evidence controls.' },
+  { code: '01', title: 'Maintenance planning', description: 'Scheduled tasks, maintenance programs, and upcoming due items.', status: 'API available' },
+  { code: '02', title: 'Inspections & findings', description: 'Inspection records, defects, evidence references, and review workflow.', status: 'API available' },
+  { code: '03', title: 'Work orders', description: 'Task assignment, execution tracking, approvals, and close-out records.', status: 'API available' },
+  { code: '04', title: 'Parts & inventory', description: 'Traceable parts, stock movements, suppliers, and procurement records.', status: 'Workspace available' },
+  { code: '05', title: 'Audit & compliance', description: 'Append-only stock movement history, low-stock and expiry intelligence.', status: 'Inventory reporting available' },
   
 ];
 
@@ -229,6 +230,7 @@ function App() {
           </section>
           {error && <p className="auth-error workspace-error" role="alert">{error}</p>}
           <FleetWorkspace accessToken={session.accessToken} permissions={session.permissions} />
+          <InventoryWorkspace accessToken={session.accessToken} permissions={session.permissions} />
           <section className="section-heading">
             <div><div className="eyebrow">UPCOMING PRODUCT MODULES</div><h2>Operational roadmap</h2></div>
             <span className="section-note">ROADMAP PREVIEW</span>
@@ -236,7 +238,7 @@ function App() {
           <section className="module-grid" aria-label="Planned product modules">
             {modules.map((module) => (
               <article className="module-card" key={module.code}>
-                <div className="module-card-top"><span className="module-code">{module.code}</span><span className="module-status">Planned</span></div>
+                <div className="module-card-top"><span className="module-code">{module.code}</span><span className="module-status">{module.status ?? "UI planned"}</span></div>
                 <h3>{module.title}</h3><p>{module.description}</p>
               </article>
             ))}
