@@ -194,7 +194,8 @@ workOrderRouter.post('/:workOrderId/material-reservations/:reservationId/issue',
   }, { $set: { status: 'issuing' } }, { new: true });
   if (!reservation) return response.status(409).json({ error: { code: 'RESERVATION_NOT_ISSUABLE', message: 'Only an active reservation can be issued.' } });
   const lot = await InventoryLot.findOneAndUpdate({
-    _id: reservation.lotId, organizationId: auth.organizationId,
+    _id: reservation.lotId, organizationId: auth.organizationId, condition: 'serviceable',
+    $or: [{ expiryDate: null }, { expiryDate: { $gt: new Date() } }],
     quantityReserved: { $gte: reservation.quantity }, quantityOnHand: { $gte: reservation.quantity },
   }, { $inc: { quantityReserved: -reservation.quantity, quantityOnHand: -reservation.quantity } }, { new: true });
   if (!lot) {
