@@ -95,3 +95,13 @@ No AI predictions, aircraft telemetry integrations, supplier scraping, aviation 
 - [x] Tenant-scoped, paginated asset maintenance history
 - [x] Descriptive 90-day repeat-work summary and maintenance-history workspace
 - [ ] Transactional reconciliation, notification/escalation, predictive reliability, telemetry and approved aviation release integrations remain future work
+
+
+## Milestone 9 — Maintenance alerts and deterministic escalation
+
+- [x] Tenant-scoped, deduplicated in-app alerts generated from current maintenance due-item calculations
+- [x] Deterministic warning/high/critical severity, including critical escalation at seven calendar days overdue
+- [x] Management-only, bounded, paginated evaluation and alert inbox APIs
+- [x] Management acknowledgement and automatic resolution when the linked due item is completed or no longer due
+- [x] Manager-only React alert workspace and API integration tests for idempotency, acknowledgement, resolution, role denial and tenant isolation
+- [ ] Scheduled/background evaluation and external email, SMS or push delivery remain future work
