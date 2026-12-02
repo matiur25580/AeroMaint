@@ -13,6 +13,7 @@ import {WorkOrder} from '../src/models/work-order.model.js';
 import {WorkOrderMaterial} from '../src/models/work-order-material.model.js';
 import {MaintenanceRecord} from '../src/models/maintenance-record.model.js';
 import {MaintenanceDueItem} from '../src/models/maintenance-due-item.model.js';
+import {MaintenanceProgram} from '../src/models/maintenance-program.model.js';
 import {PartCatalog} from '../src/models/part-catalog.model.js';
 import {InventoryLot} from '../src/models/inventory-lot.model.js';
 import {StockMovement} from '../src/models/stock-movement.model.js';
@@ -21,7 +22,7 @@ async function register(email:string,organizationName:string):Promise<Session>{c
 function auth(token:string){return{Authorization:'Bearer '+token};}
 const aircraftPayload={tailNumber:'N-MAT7',serialNumber:'AC-MAT7',manufacturer:'Airbus',model:'A320-200',aircraftType:'Narrow-body',manufactureYear:2020,totalAirframeHours:1500,totalCycles:800};
 describe('work-order material control and maintenance history',()=>{
- beforeAll(async()=>{await mongoose.connect(env.MONGODB_URI,{dbName:'aeromaint_m7m8_test'});await Promise.all([User.init(),Organization.init(),Membership.init(),RefreshSession.init(),Aircraft.init(),Component.init(),WorkOrder.init(),WorkOrderMaterial.init(),MaintenanceRecord.init(),MaintenanceDueItem.init(),PartCatalog.init(),InventoryLot.init(),StockMovement.init()]);});
+ beforeAll(async()=>{await mongoose.connect(env.MONGODB_URI,{dbName:'aeromaint_m7m8_test'});await Promise.all([User.init(),Organization.init(),Membership.init(),RefreshSession.init(),Aircraft.init(),Component.init(),WorkOrder.init(),WorkOrderMaterial.init(),MaintenanceRecord.init(),MaintenanceDueItem.init(),MaintenanceProgram.init(),PartCatalog.init(),InventoryLot.init(),StockMovement.init()]);});
  beforeEach(async()=>{await Promise.all(Object.values(mongoose.connection.collections).map(c=>c.deleteMany({})));});
  afterAll(async()=>{await mongoose.disconnect();});
  it('reserves, issues and releases traceable lots, then snapshots closed work into immutable maintenance history',async()=>{
@@ -38,7 +39,9 @@ describe('work-order material control and maintenance history',()=>{
   const techToken=await signAccessToken({userId:tech.userId,organizationId:owner.organizationId,membershipId:String(tm._id)});
   const reviewerToken=await signAccessToken({userId:reviewer.userId,organizationId:owner.organizationId,membershipId:String(rm._id)});
   const aircraft=await request(app).post('/api/v1/fleet/aircraft').set(auth(owner.accessToken)).send(aircraftPayload).expect(201);
-  const work=await request(app).post('/api/v1/work-orders').set(auth(owner.accessToken)).send({title:'Replace cabin light assembly',description:'Replace defective lamp and verify operation.',priority:'high',assetType:'aircraft',assetId:aircraft.body.data.id,tasks:[{title:'Remove and replace lamp',estimatedHours:1.5}]}).expect(201);
+  const program=await MaintenanceProgram.create({organizationId:owner.organizationId,code:'M7-DUE-ITEM',name:'Scheduled light inspection',status:'active',assetType:'aircraft',aircraftTypes:['Narrow-body'],intervalDays:90});
+  const dueItem=await MaintenanceDueItem.create({organizationId:owner.organizationId,programId:program._id,assetType:'aircraft',assetId:aircraft.body.data.id,baselineAt:new Date(),dueAt:new Date(),status:'overdue',calculationSnapshot:{calculatedAt:new Date()}});
+  const work=await request(app).post('/api/v1/work-orders').set(auth(owner.accessToken)).send({title:'Replace cabin light assembly',description:'Replace defective lamp and verify operation.',priority:'high',assetType:'aircraft',assetId:aircraft.body.data.id,dueItemId:String(dueItem._id),tasks:[{title:'Remove and replace lamp',estimatedHours:1.5}]}).expect(201);
   const workId=work.body.data.id as string;
   await request(app).post('/api/v1/work-orders/'+workId+'/open').set(auth(owner.accessToken)).expect(200);
   await request(app).post('/api/v1/work-orders/'+workId+'/assign').set(auth(owner.accessToken)).send({userId:tech.userId}).expect(200);
@@ -65,6 +68,7 @@ describe('work-order material control and maintenance history',()=>{
   expect(closed.body.data.status).toBe('closed');expect(closed.body.data.maintenanceRecordId).toBeTruthy();
   const record=await MaintenanceRecord.findOne({organizationId:owner.organizationId,workOrderId:workId}).lean();
   expect(record?.assetLabel).toBe('N-MAT7');expect(record?.totalActualHours).toBe(1.25);expect(record?.tasks).toHaveLength(1);
+  expect((await MaintenanceDueItem.findById(dueItem._id).lean())?.status).toBe('completed');
   const history=await request(app).get('/api/v1/maintenance/history').set(auth(owner.accessToken)).expect(200);
   expect(history.body.data).toHaveLength(1);expect(history.body.data[0].workOrderNumber).toBe(work.body.data.number);
   const summary=await request(app).get('/api/v1/maintenance/reliability/summary').set(auth(owner.accessToken)).expect(200);
