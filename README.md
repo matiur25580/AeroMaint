@@ -132,7 +132,7 @@ AeroMaint is a software engineering portfolio project. It is not an approved mai
 - `POST /:workOrderId/review` and `POST /:workOrderId/close` — independent manager review and close-out.
 - `POST /:workOrderId/cancel` — cancel a draft, open, or assigned work order.
 
-Transitions are explicit; client-supplied organization IDs and assignee roles are not trusted. The creator and assigned technician cannot review or close their own work. Task completion and status changes append server-authored work-order events. Part references, inventory deductions, uploaded evidence, and regulatory release remain out of scope.
+Transitions are explicit; client-supplied organization IDs and assignee roles are not trusted. The creator and assigned technician cannot review or close their own work. Task completion and status changes append server-authored work-order events. Material reservations, issue and release are recorded against the work order; actual installation/fitment and regulatory release remain out of scope.
 
 ## Parts, procurement & inventory — Milestone 5
 
@@ -155,4 +155,24 @@ APIs: `GET /api/v1/inventory/reports/summary`, `GET /api/v1/inventory/movements`
 
 See [Milestone 6 documentation](docs/milestone-6-inventory-audit-intelligence.md).
 
-**Scope boundary:** No work-order reservation/issue, stock transfer/adjustment, cycle-count reconciliation, supplier accreditation, certificate authenticity verification, airworthiness release, file upload or aviation compliance certification is implemented. Supplier/certificate references are metadata only.
+**Milestone 6 scope boundary:** That milestone did not yet expose work-order material reservation/issue; Milestone 7 adds that workflow. Stock transfer/adjustment, cycle-count reconciliation, supplier accreditation, certificate authenticity verification, airworthiness release, file upload or aviation compliance certification remain unimplemented. Supplier/certificate references are metadata only.
+
+
+## Work-order material control — Milestone 7
+
+- Reserve active, serviceable, non-expired inventory lots against open or assigned work orders.
+- Issue reserved parts to assigned/in-progress work orders using conditional stock balance updates and append-only stock movement records.
+- Release unused reservations; work orders cannot be cancelled or closed while reservations remain active.
+- Technician execution and manager material-control actions are role-scoped in the React work-order workspace.
+
+APIs: `GET/POST /api/v1/work-orders/:workOrderId/material-reservations`, `POST /api/v1/work-orders/:workOrderId/material-reservations/:reservationId/issue`, and `POST /api/v1/work-orders/:workOrderId/material-reservations/:reservationId/release`.
+
+## Maintenance history & repeat-work intelligence — Milestone 8
+
+- Independently approved work-order close-out creates one immutable maintenance snapshot of asset identity, completed tasks, actual hours, reviewer, closer and recorded usage counters.
+- Linked maintenance due items are completed on work-order close-out.
+- Paginated, tenant-scoped maintenance history and a descriptive 90-day repeat-work summary are available in the React workspace.
+
+APIs: `GET /api/v1/maintenance/history` and `GET /api/v1/maintenance/reliability/summary`.
+
+See [Milestones 7–8 documentation](docs/milestones-7-8-work-order-materials-maintenance-history.md). Repeat-work metrics are descriptive only, not predictive reliability or airworthiness decisions. No component installation confirmation, return-to-stock, transaction reconciliation, telemetry, predictive model or approved maintenance release is implemented.

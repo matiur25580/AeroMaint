@@ -1,6 +1,8 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { FleetWorkspace } from './FleetWorkspace.js';
 import { InventoryWorkspace } from './InventoryWorkspace.js';
+import { WorkOrderWorkspace } from './WorkOrderWorkspace.js';
+import { MaintenanceHistoryWorkspace } from './MaintenanceHistoryWorkspace.js';
 
 type AuthMode = 'login' | 'register';
 interface Session {
@@ -27,7 +29,8 @@ const modules = [
   { code: '02', title: 'Inspections & findings', description: 'Inspection records, defects, evidence references, and review workflow.', status: 'API available' },
   { code: '03', title: 'Work orders', description: 'Task assignment, execution tracking, approvals, and close-out records.', status: 'API available' },
   { code: '04', title: 'Parts & inventory', description: 'Traceable parts, stock movements, suppliers, and procurement records.', status: 'Workspace available' },
-  { code: '05', title: 'Audit & compliance', description: 'Append-only stock movement history, low-stock and expiry intelligence.', status: 'Inventory reporting available' },
+  { code: '05', title: 'Work-order materials', description: 'Traceable stock reservations, controlled issue and work-order material history.', status: 'Workspace available' },
+  { code: '06', title: 'Maintenance history', description: 'Immutable close-out records and descriptive repeat-work intelligence.', status: 'Workspace available' },
   
 ];
 
@@ -231,6 +234,8 @@ function App() {
           {error && <p className="auth-error workspace-error" role="alert">{error}</p>}
           <FleetWorkspace accessToken={session.accessToken} permissions={session.permissions} />
           <InventoryWorkspace accessToken={session.accessToken} permissions={session.permissions} />
+          <WorkOrderWorkspace accessToken={session.accessToken} permissions={session.permissions} role={session.role} />
+          <MaintenanceHistoryWorkspace accessToken={session.accessToken} />
           <section className="section-heading">
             <div><div className="eyebrow">UPCOMING PRODUCT MODULES</div><h2>Operational roadmap</h2></div>
             <span className="section-note">ROADMAP PREVIEW</span>
