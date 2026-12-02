@@ -391,6 +391,7 @@ workOrderRouter.post('/:workOrderId/close', requirePermission('maintenance:plann
     await order.save();
   }
   if (order.dueItemId) await MaintenanceDueItem.updateOne({ _id: order.dueItemId, organizationId: auth.organizationId }, { $set: { status: 'completed', completedAt: order.closedAt ?? new Date() } });
+  if (!order.review?.reviewedBy || !order.review?.reviewedAt) return response.status(409).json({ error: { code: 'REVIEW_SNAPSHOT_MISSING', message: 'An approved independent review is required before recording maintenance history.' } });
   let record = await MaintenanceRecord.findOne({ organizationId: auth.organizationId, workOrderId: order._id });
   if (!record) {
     const asset = order.assetType === 'aircraft'
