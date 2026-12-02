@@ -155,7 +155,7 @@ APIs: `GET /api/v1/inventory/reports/summary`, `GET /api/v1/inventory/movements`
 
 See [Milestone 6 documentation](docs/milestone-6-inventory-audit-intelligence.md).
 
-**Scope boundary:** No work-order material reservation/issue, stock transfer/adjustment, cycle-count reconciliation, supplier accreditation, certificate authenticity verification, airworthiness release, file upload or aviation compliance certification is implemented. Supplier/certificate references are metadata only.
+**Milestone 6 scope boundary:** That milestone did not yet expose work-order material reservation/issue; Milestone 7 adds that workflow. Stock transfer/adjustment, cycle-count reconciliation, supplier accreditation, certificate authenticity verification, airworthiness release, file upload or aviation compliance certification remain unimplemented. Supplier/certificate references are metadata only.
 
 
 ## Work-order material control — Milestone 7
