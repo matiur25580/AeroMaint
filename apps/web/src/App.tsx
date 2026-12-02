@@ -234,7 +234,7 @@ function App() {
           {error && <p className="auth-error workspace-error" role="alert">{error}</p>}
           <FleetWorkspace accessToken={session.accessToken} permissions={session.permissions} />
           <InventoryWorkspace accessToken={session.accessToken} permissions={session.permissions} />
-          <WorkOrderWorkspace accessToken={session.accessToken} permissions={session.permissions} />
+          <WorkOrderWorkspace accessToken={session.accessToken} permissions={session.permissions} role={session.role} />
           <MaintenanceHistoryWorkspace accessToken={session.accessToken} />
           <section className="section-heading">
             <div><div className="eyebrow">UPCOMING PRODUCT MODULES</div><h2>Operational roadmap</h2></div>
