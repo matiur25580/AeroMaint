@@ -1,0 +1,4 @@
+import {Schema,model,models,type InferSchemaType,type Model} from "mongoose";
+const schema=new Schema({organizationId:{type:Schema.Types.ObjectId,ref:"Organization",required:true,index:true},code:{type:String,required:true,trim:true,uppercase:true,maxlength:32},name:{type:String,required:true,trim:true,minlength:2,maxlength:120},locationType:{type:String,enum:["warehouse","stores","line_station","quarantine"],default:"stores"},address:{type:String,trim:true,maxlength:300,default:""},status:{type:String,enum:["active","closed"],default:"active",index:true}},{timestamps:true});
+schema.index({organizationId:1,code:1},{unique:true});
+export type InventoryLocationDocument=InferSchemaType<typeof schema>;export const InventoryLocation=(models.InventoryLocation as Model<InventoryLocationDocument>|undefined)??model<InventoryLocationDocument>("InventoryLocation",schema);
