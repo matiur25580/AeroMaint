@@ -6,7 +6,7 @@ import {requirePermission} from '../middleware/authorize.js';
 import {MaintenanceRecord} from '../models/maintenance-record.model.js';
 export const maintenanceHistoryRouter=Router();
 maintenanceHistoryRouter.use(authenticate);
-const idSchema=z.string().regex(/^[a-f\\d]{24}$/i);
+const idSchema=z.string().regex(/^[a-f\d]{24}$/i);
 const querySchema=z.object({page:z.coerce.number().int().min(1).default(1),limit:z.coerce.number().int().min(1).max(100).default(20),assetType:z.enum(['aircraft','component']).optional(),assetId:idSchema.optional(),search:z.string().trim().max(100).optional()});
 maintenanceHistoryRouter.get('/history',requirePermission('maintenance:read'),async(request,response)=>{
  const auth=request.auth;if(!auth)return;
