@@ -67,7 +67,9 @@ Milestones are intentionally incremental. A capability is complete only after im
 - [x] Supplier records and draft/submitted purchase orders
 - [x] Controlled receiving with lot/serial traceability and over-receipt prevention
 - [x] Stock receipt movement ledger
-- [ ] Work-order reservation and stock issue workflows (future milestone)
+- [x] Work-order material reservations from serviceable inventory lots
+- [x] Controlled issue to work orders with immutable stock movement records
+- [x] Reservation release and active-reservation close/cancel guards
 
 ## Milestone 6 — Audit, reporting, and operational intelligence
 
@@ -80,3 +82,19 @@ Milestones are intentionally incremental. A capability is complete only after im
 ## Explicit non-goals for the initial milestones
 
 No AI predictions, aircraft telemetry integrations, supplier scraping, aviation regulatory certification, electronic maintenance release, or production-readiness claims will be represented as implemented without dedicated engineering, validation, and domain review.
+
+
+## Milestone 7 — Work-order material control
+
+- [x] Reserve serviceable, non-expired inventory lots against tenant-scoped work orders
+- [x] Issue reserved stock to assigned/in-progress work orders with immutable stock movement references
+- [x] Release unused reservations and block close/cancel while reservations remain active
+- [x] Role-scoped React work-order workspace
+
+## Milestone 8 — Maintenance history and repeat-work intelligence
+
+- [x] Immutable maintenance snapshots generated on independently approved work-order close-out
+- [x] Complete linked maintenance due items on close-out
+- [x] Tenant-scoped, paginated asset maintenance history
+- [x] Descriptive 90-day repeat-work summary and maintenance-history workspace
+- [ ] Transactional reconciliation, notification/escalation, predictive reliability, telemetry and approved aviation release integrations remain future work
