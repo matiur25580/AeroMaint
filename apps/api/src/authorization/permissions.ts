@@ -12,6 +12,9 @@ export const PERMISSIONS = [
   'maintenance:write',
   'maintenance:planning:manage',
   'audit:read',
+  'inventory:read',
+  'inventory:manage',
+  'procurement:manage',
 ] as const;
 export type Permission = (typeof PERMISSIONS)[number];
 
@@ -27,9 +30,12 @@ const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
     'maintenance:write',
     'maintenance:planning:manage',
     'audit:read',
+    'inventory:read',
+    'inventory:manage',
+    'procurement:manage',
   ],
-  technician: ['organization:read', 'fleet:read', 'maintenance:read', 'maintenance:write'],
-  viewer: ['organization:read', 'fleet:read', 'maintenance:read'],
+  technician: ['organization:read', 'fleet:read', 'maintenance:read', 'maintenance:write', 'inventory:read'],
+  viewer: ['organization:read', 'fleet:read', 'maintenance:read', 'inventory:read'],
 };
 
 export function permissionsForRole(role: Role): Permission[] {
