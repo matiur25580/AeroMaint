@@ -2,7 +2,7 @@ export const EVIDENCE_CATEGORIES = ['task_completion','inspection','part_traceab
 export function isSafeMaintenanceEvidenceReference(value: string): boolean {
  return /^(vault|s3|gs):\/\/[A-Za-z0-9][A-Za-z0-9._/-]*$/.test(value) && !value.includes('..') && !/[?#\s]/.test(value);
 }
-export function validateMaintenanceEvidence(input: { label: string; reference: string; byteSize: number; capturedAt: Date; sha256?: string }, now: Date) {
+export function validateMaintenanceEvidence(input: { label: string; reference: string; byteSize: number; capturedAt: Date; sha256?: string | undefined }, now: Date) {
  const errors: string[] = [];
  if (input.label.trim().length < 3) errors.push('A descriptive evidence label is required');
  if (!isSafeMaintenanceEvidenceReference(input.reference)) errors.push('Evidence reference must use an approved storage scheme without traversal');
