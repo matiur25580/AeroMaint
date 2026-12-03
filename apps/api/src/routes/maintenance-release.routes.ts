@@ -29,6 +29,15 @@ async function sourcePackage(recordId:string,organizationId:string){
  ]);
  return {record,workOrder,evidence,materials,deferredItems,openDispositions};
 }
+function eligibilityInput(source:NonNullable<Awaited<ReturnType<typeof sourcePackage>>>) {
+ return {
+  workOrderStatus:source.workOrder.status,
+  tasks:source.record.tasks.map(task=>({title:task.title,status:'completed'})),
+  evidence:source.evidence.map(item=>({status:item.status,reviewStatus:item.reviewStatus,category:item.category,registeredBy:String(item.registeredBy)})),
+  materials:source.materials.map(item=>({status:item.status,quantity:item.quantity})),
+  openDispositions:source.openDispositions.map(item=>({status:item.status}))
+ };
+}
 function snapshotOf(source:NonNullable<Awaited<ReturnType<typeof sourcePackage>>>){
  return {workOrderNumber:source.record.workOrderNumber,title:source.record.title,assetType:source.record.assetType,assetId:source.record.assetId,tasks:source.record.tasks.map(t=>({title:t.title,actualHours:t.actualHours,completedBy:t.completedBy,completedAt:t.completedAt})),evidence:source.evidence.map(e=>({id:e._id,category:e.category,label:e.label,reference:e.reference,status:e.status,reviewStatus:e.reviewStatus,registeredBy:e.registeredBy,reviewedBy:e.reviewedBy,sha256:e.sha256,byteSize:e.byteSize})),materials:source.materials.map(m=>({partId:m.partId,lotId:m.lotId,quantity:m.quantity,status:m.status,issuedAt:m.issuedAt,releasedAt:m.releasedAt})),deferredItems:source.deferredItems.map(d=>({findingId:d.findingId,reference:d.findingReference,title:d.findingTitle,severity:d.findingSeverity,reason:d.deferralReason,reviewDueAt:d.reviewDueAt,status:d.status})),capturedAt:new Date()};
 }
@@ -51,7 +60,7 @@ maintenanceReleaseRouter.post('/',requirePermission('maintenance:planning:manage
  if(!parsed.success)return res.status(400).json({error:{code:'VALIDATION_ERROR',details:parsed.error.flatten().fieldErrors}});
  const source=await sourcePackage(parsed.data.maintenanceRecordId,auth.organizationId);
  if(!source)return res.status(404).json({error:{code:'MAINTENANCE_RECORD_NOT_FOUND',message:'A closed maintenance record in this organization is required.'}});
- const eligibility=evaluateReleaseEligibility({workOrderStatus:source.workOrder.status,tasks:source.record.tasks,evidence:source.evidence,materials:source.materials,openDispositions:source.openDispositions});
+ const eligibility=evaluateReleaseEligibility(eligibilityInput(source));
  if(!eligibility.eligible)return res.status(409).json({error:{code:'RELEASE_NOT_ELIGIBLE',blockers:eligibility.blockers}});
  const certifier=await Membership.findOne({organizationId:auth.organizationId,userId:parsed.data.assignedCertifierId,status:'active'}).lean();
  if(!certifier||!['owner','admin','maintenance_manager'].includes(certifier.role))return res.status(400).json({error:{code:'INVALID_CERTIFIER',message:'Assigned certifier must be an active organization owner, admin or maintenance manager.'}});
@@ -72,7 +81,7 @@ maintenanceReleaseRouter.patch('/:id/decision',requirePermission('maintenance:pl
  const allowed=canDecideRelease({status:existing.status,assignedCertifierId:String(existing.assignedCertifierId),reviewerId:auth.userId,proposerId:String(existing.proposerId),workOrderReviewerId:String(source.record.reviewedBy),workOrderCloserId:String(source.record.closedBy),decision:parsed.data.decision,rationale:parsed.data.rationale,expectedVersion:parsed.data.expectedVersion,version:existing.version});
  if(!allowed)return res.status(403).json({error:{code:'REVIEW_NOT_ALLOWED',message:'Only the assigned independent certifier may make one reasoned decision on the current proposal.'}});
  if(parsed.data.decision==='accepted'){
-  const eligibility=evaluateReleaseEligibility({workOrderStatus:source.workOrder.status,tasks:source.record.tasks,evidence:source.evidence,materials:source.materials});
+  const eligibility=evaluateReleaseEligibility(eligibilityInput(source));
   if(!eligibility.eligible)return res.status(409).json({error:{code:'RELEASE_NOT_ELIGIBLE',blockers:eligibility.blockers}});
   const original=JSON.stringify(existing.snapshot);const latest=JSON.stringify(snapshotOf(source));
   if(original!==latest)return res.status(409).json({error:{code:'SOURCE_CHANGED',message:'Source records changed since proposal; create a fresh release review.'}});
