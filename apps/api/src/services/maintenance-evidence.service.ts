@@ -12,3 +12,19 @@ export function validateMaintenanceEvidence(input: { label: string; reference: s
  return { valid: errors.length === 0, errors };
 }
 export function canWithdrawMaintenanceEvidence(status: 'active' | 'withdrawn') { return status === 'active'; }
+
+export type MaintenanceEvidenceReviewDecision = 'accepted' | 'rejected';
+export type MaintenanceEvidenceReviewInput = {
+ status: 'active' | 'withdrawn';
+ reviewStatus?: 'pending' | 'accepted' | 'rejected' | undefined;
+ registeredBy: string;
+ reviewerId: string;
+ note: string;
+};
+export function canReviewMaintenanceEvidence(input: MaintenanceEvidenceReviewInput): boolean {
+ return input.status === 'active'
+  && (input.reviewStatus ?? 'pending') === 'pending'
+  && input.registeredBy !== input.reviewerId
+  && input.note.trim().length >= 12
+  && input.note.trim().length <= 1000;
+}
