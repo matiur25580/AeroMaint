@@ -1,6 +1,6 @@
 export type DispositionType='corrective_action'|'defer_for_review';
 export type DispositionStatus='submitted'|'approved'|'rejected'|'revision_required';
-export function isSafeFindingEvidenceReference(value:string){return /^(vault|s3|gs)://[A-Za-z0-9._/-]+$/.test(value)&&!value.includes('..');}
+export function isSafeFindingEvidenceReference(value:string){return /^(vault|s3|gs):\/\/[A-Za-z0-9._/-]+$/.test(value)&&!value.includes('..');}
 export function validateFindingDisposition(input:{dispositionType:DispositionType;actionPlan:string;deferralReason:string;reviewDueAt:Date;evidenceReferences:string[]},now:Date){
  const errors:string[]=[];
  if(!Number.isFinite(input.reviewDueAt.getTime())||input.reviewDueAt<=now)errors.push('reviewDueAt must be in the future');
