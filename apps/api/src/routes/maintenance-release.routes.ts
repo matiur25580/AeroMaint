@@ -14,7 +14,7 @@ import { evaluateReleaseEligibility, canDecideRelease } from '../services/mainte
 
 export const maintenanceReleaseRouter=Router();
 maintenanceReleaseRouter.use(authenticate);
-const oid=z.string().regex(/^[a-f\\d]{24}$/i);
+const oid=z.string().regex(/^[a-f\d]{24}$/i);
 const listSchema=z.object({page:z.coerce.number().int().min(1).default(1),limit:z.coerce.number().int().min(1).max(50).default(20),status:z.enum(['proposed','accepted','rejected','rework_required']).optional()});
 async function sourcePackage(recordId:string,organizationId:string){
  const record=await MaintenanceRecord.findOne({_id:recordId,organizationId}).lean();
