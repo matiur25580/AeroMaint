@@ -1,6 +1,6 @@
 export const EVIDENCE_CATEGORIES = ['task_completion','inspection','part_traceability','calibration','damage','other'] as const;
 export function isSafeMaintenanceEvidenceReference(value: string): boolean {
- return /^(vault|s3|gs):\/\/[A-Za-z0-9][A-Za-z0-9._/-]*$/.test(value) && !value.includes('..') && !/[?#\\s]/.test(value);
+ return /^(vault|s3|gs):\/\/[A-Za-z0-9][A-Za-z0-9._/-]*$/.test(value) && !value.includes('..') && !/[?#\s]/.test(value);
 }
 export function validateMaintenanceEvidence(input: { label: string; reference: string; byteSize: number; capturedAt: Date; sha256?: string }, now: Date) {
  const errors: string[] = [];

@@ -8,7 +8,7 @@ import { MaintenanceEvidence } from '../models/maintenance-evidence.model.js';
 import { canWithdrawMaintenanceEvidence, EVIDENCE_CATEGORIES, validateMaintenanceEvidence } from '../services/maintenance-evidence.service.js';
 export const maintenanceEvidenceRouter = Router();
 maintenanceEvidenceRouter.use(authenticate);
-const objectId = z.string().regex(/^[a-f\\d]{24}$/i);
+const objectId = z.string().regex(/^[a-f\d]{24}$/i);
 const createSchema = z.object({ maintenanceRecordId: objectId, category: z.enum(EVIDENCE_CATEGORIES), label: z.string().trim().min(3).max(160), description: z.string().trim().max(1000).default(''), reference: z.string().trim().min(8).max(500), mediaType: z.string().trim().min(3).max(120).default('application/octet-stream'), byteSize: z.number().int().min(0).max(1073741824), sha256: z.string().regex(/^[a-f0-9]{64}$/i).optional(), capturedAt: z.coerce.date() }).strict();
 const listSchema = z.object({ page: z.coerce.number().int().min(1).default(1), limit: z.coerce.number().int().min(1).max(100).default(25), category: z.enum(EVIDENCE_CATEGORIES).optional(), status: z.enum(['active','withdrawn']).optional(), assetType: z.enum(['aircraft','component']).optional(), maintenanceRecordId: objectId.optional() });
 maintenanceEvidenceRouter.get('/', requirePermission('maintenance:read'), async (req,res) => {
