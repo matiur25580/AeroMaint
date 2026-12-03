@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { Request, Response } from 'express';
 
 const mocks = vi.hoisted(() => ({
   verifyAccessToken: vi.fn(),
@@ -23,8 +24,8 @@ function query(value: unknown) {
 
 function context(authorization = 'Bearer valid-token') {
   return {
-    request: { header: vi.fn().mockReturnValue(authorization) } as any,
-    response: { status: vi.fn().mockReturnThis(), json: vi.fn() } as any,
+    request: { header: vi.fn().mockReturnValue(authorization) } as unknown as Request,
+    response: { status: vi.fn().mockReturnThis(), json: vi.fn() } as unknown as Response,
     next: vi.fn(),
   };
 }
