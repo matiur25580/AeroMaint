@@ -106,6 +106,10 @@ Program intervals can be calendar days, airframe/component hours, and/or cycles.
 
 This is the planning and inspection API foundation. Versioned inspection templates support pass/fail, numeric, and text questions; inspectors can save responses, submit completed inspections, and raise findings linked to the inspected asset. Finding status and corrective-action notes are tracked. The work-order API supports draft creation, release, tenant-scoped technician assignment, task execution, review submission, independent approval/rejection, and close-out. Work-order events retain the operational transition history. Evidence storage and a frontend maintenance workspace remain subsequent Milestone 4 work.
 
+## Inspection finding disposition governance — Milestone 10
+
+Unresolved inspection findings can receive a proposed corrective-action plan or a time-bounded deferral rationale. A maintenance manager independently approves, rejects, or requests revision. The workflow retains actor-attributed disposition events and secure evidence references; it does not create work orders, authorize maintenance release, or determine airworthiness. See `docs/m10-inspection-finding-disposition-governance.md`.
+
 ## Engineering principles
 
 1. Tenant context must be derived from the authenticated server-side identity, never trusted from a client-supplied organization ID.
