@@ -1,11 +1,13 @@
-import { useCallback,useEffect,useState,type FormEvent } from 'react';
+import { useCallback,useEffect,useMemo,useState,type FormEvent } from 'react';
 type Review={_id:string;maintenanceRecordId:string;status:string;version:number;rationale:string;decisionNote:string;proposerId:{name?:string}|string;assignedCertifierId:{name?:string}|string;workOrderId:string;snapshot:{workOrderNumber:string;title:string;assetType:string};createdAt:string};
 type Payload<T>={data?:T;error?:{message?:string;blockers?:string[]}};
 export function MaintenanceReleaseWorkspace({accessToken,canManage,userId}:{accessToken:string;canManage:boolean;userId:string}){
  const [items,setItems]=useState<Review[]>([]),[recordId,setRecordId]=useState(''),[certifierId,setCertifierId]=useState(''),[proposalNote,setProposalNote]=useState('Reviewed package readiness for internal release review.'),[error,setError]=useState(''),[busy,setBusy]=useState(false);
- const headers={Authorization:'Bearer '+accessToken,'Content-Type':'application/json'};
+ const headers=useMemo(()=>({Authorization:'Bearer '+accessToken,'Content-Type':'application/json'}),[accessToken]);
  const decisionNote='Independent review completed against the recorded work package and evidence.';
- const load=useCallback(async()=>{try{const r=await fetch('/api/v1/maintenance/release-reviews?limit=50',{headers});const p=await r.json() as Payload<Review[]>;if(!r.ok||!p.data)throw new Error(p.error?.message||'Unable to load release reviews.');setItems(p.data);}catch(e){setError(e instanceof Error?e.message:'Unable to load release reviews.');}},[accessToken]);
+ const load=useCallback(async()=>{try{const r=await fetch('/api/v1/maintenance/release-reviews?limit=50',{headers});const p=await r.json() as Payload<Review[]>;if(!r.ok||!p.data)throw new Error(p.error?.message||'Unable to load release reviews.');setItems(p.data);}catch(e){setError(e instanceof Error?e.message:'Unable to load release reviews.');}},[headers]);
+ // Initial asynchronous fetch populates the workspace after mount.
+ // eslint-disable-next-line react-hooks/set-state-in-effect
  useEffect(()=>{void load();},[load]);
  async function propose(e:FormEvent){e.preventDefault();setBusy(true);setError('');try{const r=await fetch('/api/v1/maintenance/release-reviews',{method:'POST',headers,body:JSON.stringify({maintenanceRecordId:recordId.trim(),assignedCertifierId:certifierId.trim(),rationale:proposalNote})});const p=await r.json() as Payload<Review>;if(!r.ok||!p.data)throw new Error([p.error?.message,...(p.error?.blockers||[])].filter(Boolean).join(' '));setRecordId('');await load();}catch(e){setError(e instanceof Error?e.message:'Unable to propose review.');}finally{setBusy(false);}}
  async function decide(id:string,version:number,decision:'accepted'|'rejected'|'rework_required'){setBusy(true);setError('');try{const r=await fetch('/api/v1/maintenance/release-reviews/'+id+'/decision',{method:'PATCH',headers,body:JSON.stringify({decision,rationale:decisionNote,expectedVersion:version})});const p=await r.json() as Payload<Review>;if(!r.ok||!p.data)throw new Error([p.error?.message,...(p.error?.blockers||[])].filter(Boolean).join(' '));await load();}catch(e){setError(e instanceof Error?e.message:'Unable to record decision.');}finally{setBusy(false);}}
