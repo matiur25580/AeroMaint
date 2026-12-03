@@ -76,6 +76,14 @@ Milestones are intentionally incremental. A capability is complete only after im
 - [ ] Notifications and escalation rules
 - [ ] Performance, observability, backup, and security hardening
 
+## Milestone 10 — Inspection finding disposition governance
+
+- [x] Tenant-scoped disposition proposals linked to unresolved inspection findings and source asset provenance
+- [x] Corrective-action plans and time-bounded deferral rationale with safe evidence references
+- [x] Independent maintenance-manager review, reasoned decisions, append-only actor events and conditional transitions
+- [x] Bounded register API, automated invariant tests and documentation
+- [ ] Automatic work-order creation, external evidence upload, maintenance release and airworthiness decisions remain out of scope
+
 ## Explicit non-goals for the initial milestones
 
 No AI predictions, aircraft telemetry integrations, supplier scraping, aviation regulatory certification, electronic maintenance release, or production-readiness claims will be represented as implemented without dedicated engineering, validation, and domain review.
