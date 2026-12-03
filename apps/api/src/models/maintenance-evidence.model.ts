@@ -28,5 +28,6 @@ const schema = new Schema({
 schema.index({ organizationId: 1, maintenanceRecordId: 1, createdAt: -1 });
 schema.index({ organizationId: 1, assetType: 1, assetId: 1, category: 1, createdAt: -1 });
 schema.index({ organizationId: 1, status: 1, createdAt: -1 });
+schema.index({ organizationId: 1, reviewStatus: 1, createdAt: -1 });
 export type MaintenanceEvidenceDocument = InferSchemaType<typeof schema>;
 export const MaintenanceEvidence = (models.MaintenanceEvidence as Model<MaintenanceEvidenceDocument> | undefined) ?? model<MaintenanceEvidenceDocument>('MaintenanceEvidence', schema);
