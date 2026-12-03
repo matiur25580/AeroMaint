@@ -14,8 +14,15 @@ export const authenticate: RequestHandler = async (request, response, next) => {
     return;
   }
 
+  let claims;
   try {
-    const claims = await verifyAccessToken(token);
+    claims = await verifyAccessToken(token);
+  } catch {
+    response.status(401).json({ error: { code: 'INVALID_ACCESS_TOKEN', message: 'The access token is invalid or expired.' } });
+    return;
+  }
+
+  try {
     const [user, membership, organization] = await Promise.all([
       User.findOne({ _id: claims.userId, status: 'active' }).select('_id').lean(),
       Membership.findOne({
@@ -40,7 +47,7 @@ export const authenticate: RequestHandler = async (request, response, next) => {
       permissions: permissionsForRole(membership.role as Role),
     };
     next();
-  } catch {
-    response.status(401).json({ error: { code: 'INVALID_ACCESS_TOKEN', message: 'The access token is invalid or expired.' } });
+  } catch (error) {
+    next(error);
   }
 };
