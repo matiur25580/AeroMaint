@@ -57,9 +57,6 @@ Milestones are intentionally incremental. A capability is complete only after im
 - [x] Independent review, approval/rejection, and close-out transitions
 - [x] Work-order event history and tenant/role integration coverage
 - [ ] Evidence metadata and controlled file-storage integration
-- Inspection templates and findings
-- Work orders, assignments, approvals, and status transitions
-- Evidence metadata and controlled file-storage integration
 
 ## Milestone 5 — Parts and procurement
 
@@ -76,11 +73,6 @@ Milestones are intentionally incremental. A capability is complete only after im
 - [ ] Notifications and escalation rules
 - [ ] Performance, observability, backup, and security hardening
 
-## Explicit non-goals for the initial milestones
-
-No AI predictions, aircraft telemetry integrations, supplier scraping, aviation regulatory certification, electronic maintenance release, or production-readiness claims will be represented as implemented without dedicated engineering, validation, and domain review.
-
-
 ## Milestone 7 — Work-order material control
 
 - [x] Reserve serviceable, non-expired inventory lots against tenant-scoped work orders
@@ -95,3 +87,34 @@ No AI predictions, aircraft telemetry integrations, supplier scraping, aviation 
 - [x] Tenant-scoped, paginated asset maintenance history
 - [x] Descriptive 90-day repeat-work summary and maintenance-history workspace
 - [ ] Transactional reconciliation, notification/escalation, predictive reliability, telemetry and approved aviation release integrations remain future work
+
+## Milestone 9 — Maintenance alerts and deterministic escalation
+
+- [x] Tenant-scoped, deduplicated in-app alerts generated from current maintenance due-item calculations
+- [x] Deterministic warning/high/critical severity, including critical escalation at seven calendar days overdue
+- [x] Management-only, bounded, paginated evaluation and alert inbox APIs
+- [x] Management acknowledgement and automatic resolution when the linked due item is completed or no longer due
+- [x] Manager-only React alert workspace and API integration tests for idempotency, acknowledgement, resolution, role denial and tenant isolation
+- [ ] Scheduled/background evaluation and external email, SMS or push delivery remain future work
+
+## Milestone 10 — Inspection finding disposition governance
+
+- [x] Tenant-scoped disposition proposals linked to unresolved inspection findings and source asset provenance
+- [x] Corrective-action plans and time-bounded deferral rationale with safe evidence references
+- [x] Independent maintenance-manager review, reasoned decisions, append-only actor events and conditional transitions
+- [x] Bounded register API, automated invariant tests and documentation
+- [ ] Automatic work-order creation, external evidence upload, maintenance release and airworthiness decisions remain out of scope
+
+## Milestone 11 — Maintenance evidence register and provenance
+
+- [x] Tenant-scoped evidence metadata linked to immutable, independently closed maintenance records
+- [x] Server-derived work-order and aircraft/component provenance; client-supplied tenant and asset identifiers are never trusted
+- [x] Safe vault://, s3:// and gs:// references, media metadata, byte-size bounds and optional SHA-256 digest validation
+- [x] Bounded register API with category, status, asset and source-record filters
+- [x] Append-only registration/withdrawal events, manager-only withdrawal and registrant/reviewer separation
+- [x] Automated metadata invariant tests and operational boundary documentation
+- [ ] Binary upload/download, malware scanning, storage retention enforcement, maintenance release and airworthiness decisions remain out of scope
+
+## Explicit non-goals
+
+No AI predictions, aircraft telemetry integrations, supplier scraping, aviation regulatory certification, electronic maintenance release, or production-readiness claims will be represented as implemented without dedicated engineering, validation, and domain review.

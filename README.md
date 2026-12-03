@@ -106,6 +106,10 @@ Program intervals can be calendar days, airframe/component hours, and/or cycles.
 
 This is the planning and inspection API foundation. Versioned inspection templates support pass/fail, numeric, and text questions; inspectors can save responses, submit completed inspections, and raise findings linked to the inspected asset. Finding status and corrective-action notes are tracked. The work-order API supports draft creation, release, tenant-scoped technician assignment, task execution, review submission, independent approval/rejection, and close-out. Work-order events retain the operational transition history. Evidence storage and a frontend maintenance workspace remain subsequent Milestone 4 work.
 
+## Inspection finding disposition governance — Milestone 10
+
+Unresolved inspection findings can receive a proposed corrective-action plan or a time-bounded deferral rationale. A maintenance manager independently approves, rejects, or requests revision. The workflow retains actor-attributed disposition events and secure evidence references; it does not create work orders, authorize maintenance release, or determine airworthiness. See `docs/m10-inspection-finding-disposition-governance.md`.
+
 ## Engineering principles
 
 1. Tenant context must be derived from the authenticated server-side identity, never trusted from a client-supplied organization ID.
@@ -177,6 +181,18 @@ APIs: `GET /api/v1/maintenance/history` and `GET /api/v1/maintenance/reliability
 
 See [Milestones 7–8 documentation](docs/milestones-7-8-work-order-materials-maintenance-history.md). Repeat-work metrics are descriptive only, not predictive reliability or airworthiness decisions. No component installation confirmation, return-to-stock, transaction reconciliation, telemetry, predictive model or approved maintenance release is implemented.
 
+
+## Maintenance alerts & escalation — Milestone 9
+
+A management-only in-app alert queue is available under `/api/v1/maintenance/alerts`. Authorized maintenance managers can evaluate a bounded page of tenant-scoped due items, review deduplicated alerts, and acknowledge them. Evaluation recalculates due status from the current tenant-owned aircraft/component counters and the source maintenance program. Alerts are keyed uniquely by organization and due item, so repeated evaluation refreshes an existing alert rather than creating duplicates. Completed or no-longer-due items resolve their active alert; an item that becomes due again reopens its alert.
+
+Escalation is deterministic: due-soon items are warnings, overdue items are high severity, and items at least seven calendar days overdue are critical. The React management workspace displays active and resolved alerts and supports evaluation and acknowledgement. Only roles with `maintenance:planning:manage` can evaluate, list or acknowledge the queue.
+
+- `POST /api/v1/maintenance/alerts/evaluate` — evaluate a bounded page (`page`, `limit` up to 250) of due items.
+- `GET /api/v1/maintenance/alerts?page=1&limit=25&status=open&severity=critical` — paginated alert inbox.
+- `POST /api/v1/maintenance/alerts/:alertId/acknowledge` — acknowledge an active alert.
+
+Evaluation is explicitly on-demand; no scheduler, external message delivery, predictive reliability, aircraft telemetry or maintenance-release decision is implemented. A critical alert is an operational review signal, not an airworthiness determination.
 
 ---
 
