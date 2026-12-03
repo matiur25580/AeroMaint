@@ -23,7 +23,9 @@ async function sourcePackage(recordId:string,organizationId:string){
  if(!workOrder)return null;
  const [evidence,materials,deferredItems,openDispositions]=await Promise.all([
   MaintenanceEvidence.find({organizationId,maintenanceRecordId:record._id}).select('category label reference status reviewStatus registeredBy reviewedBy reviewedAt sha256 byteSize').sort({createdAt:1}).lean(),
-  WorkOrderMaterial.find({organizationId,workOrderId:workOrder._id}).select('partId lotId quantity status issuedAt releasedAt').sort({createdAt:1}).lean()
+  WorkOrderMaterial.find({organizationId,workOrderId:workOrder._id}).select('partId lotId quantity status issuedAt releasedAt').sort({createdAt:1}).lean(),
+  FindingDisposition.find({organizationId,assetType:record.assetType,assetId:record.assetId,status:'approved',dispositionType:'defer_for_review'}).select('findingId findingReference findingTitle findingSeverity deferralReason reviewDueAt status').sort({reviewDueAt:1}).lean(),
+  FindingDisposition.find({organizationId,assetType:record.assetType,assetId:record.assetId,status:{$in:['submitted','rejected','revision_required']}}).select('findingId findingTitle status').limit(100).lean()
  ]);
  return {record,workOrder,evidence,materials,deferredItems,openDispositions};
 }
