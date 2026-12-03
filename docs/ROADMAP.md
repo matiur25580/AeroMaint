@@ -115,6 +115,16 @@ Milestones are intentionally incremental. A capability is complete only after im
 - [x] Automated metadata invariant tests and operational boundary documentation
 - [ ] Binary upload/download, malware scanning, storage retention enforcement, maintenance release and airworthiness decisions remain out of scope
 
+
+## Milestone 12 — Independent maintenance evidence review
+
+- [x] Pending/accepted/rejected evidence review state with reviewer, timestamp and reason
+- [x] Manager-only one-time review decision with registrant/reviewer separation
+- [x] Tenant-scoped atomic transition to prevent duplicate concurrent reviews
+- [x] Review queue filter and supporting index
+- [x] Automated review-policy tests and security-boundary documentation
+- [ ] File-content verification, malware scanning, storage retention enforcement, maintenance release and airworthiness decisions remain out of scope
+
 ## Explicit non-goals
 
 No AI predictions, aircraft telemetry integrations, supplier scraping, aviation regulatory certification, electronic maintenance release, or production-readiness claims will be represented as implemented without dedicated engineering, validation, and domain review.
