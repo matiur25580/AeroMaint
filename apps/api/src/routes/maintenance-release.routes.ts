@@ -8,6 +8,7 @@ import { WorkOrder } from '../models/work-order.model.js';
 import { MaintenanceEvidence } from '../models/maintenance-evidence.model.js';
 import { WorkOrderMaterial } from '../models/work-order-material.model.js';
 import { MaintenanceReleaseReview } from '../models/maintenance-release-review.model.js';
+import { FindingDisposition } from '../models/finding-disposition.model.js';
 import { Membership } from '../models/membership.model.js';
 import { evaluateReleaseEligibility, canDecideRelease } from '../services/maintenance-release.service.js';
 
@@ -20,14 +21,14 @@ async function sourcePackage(recordId:string,organizationId:string){
  if(!record)return null;
  const workOrder=await WorkOrder.findOne({_id:record.workOrderId,organizationId}).lean();
  if(!workOrder)return null;
- const [evidence,materials]=await Promise.all([
+ const [evidence,materials,deferredItems,openDispositions]=await Promise.all([
   MaintenanceEvidence.find({organizationId,maintenanceRecordId:record._id}).select('category label reference status reviewStatus registeredBy reviewedBy reviewedAt sha256 byteSize').sort({createdAt:1}).lean(),
   WorkOrderMaterial.find({organizationId,workOrderId:workOrder._id}).select('partId lotId quantity status issuedAt releasedAt').sort({createdAt:1}).lean()
  ]);
- return {record,workOrder,evidence,materials};
+ return {record,workOrder,evidence,materials,deferredItems,openDispositions};
 }
 function snapshotOf(source:NonNullable<Awaited<ReturnType<typeof sourcePackage>>>){
- return {workOrderNumber:source.record.workOrderNumber,title:source.record.title,assetType:source.record.assetType,assetId:source.record.assetId,tasks:source.record.tasks.map(t=>({title:t.title,actualHours:t.actualHours,completedBy:t.completedBy,completedAt:t.completedAt})),evidence:source.evidence.map(e=>({id:e._id,category:e.category,label:e.label,reference:e.reference,status:e.status,reviewStatus:e.reviewStatus,registeredBy:e.registeredBy,reviewedBy:e.reviewedBy,sha256:e.sha256,byteSize:e.byteSize})),materials:source.materials.map(m=>({partId:m.partId,lotId:m.lotId,quantity:m.quantity,status:m.status,issuedAt:m.issuedAt,releasedAt:m.releasedAt})),capturedAt:new Date()};
+ return {workOrderNumber:source.record.workOrderNumber,title:source.record.title,assetType:source.record.assetType,assetId:source.record.assetId,tasks:source.record.tasks.map(t=>({title:t.title,actualHours:t.actualHours,completedBy:t.completedBy,completedAt:t.completedAt})),evidence:source.evidence.map(e=>({id:e._id,category:e.category,label:e.label,reference:e.reference,status:e.status,reviewStatus:e.reviewStatus,registeredBy:e.registeredBy,reviewedBy:e.reviewedBy,sha256:e.sha256,byteSize:e.byteSize})),materials:source.materials.map(m=>({partId:m.partId,lotId:m.lotId,quantity:m.quantity,status:m.status,issuedAt:m.issuedAt,releasedAt:m.releasedAt})),deferredItems:source.deferredItems.map(d=>({findingId:d.findingId,reference:d.findingReference,title:d.findingTitle,severity:d.findingSeverity,reason:d.deferralReason,reviewDueAt:d.reviewDueAt,status:d.status})),capturedAt:new Date()};
 }
 maintenanceReleaseRouter.get('/',requirePermission('maintenance:read'),async(req,res)=>{
  const auth=req.auth;if(!auth)return;
@@ -48,7 +49,7 @@ maintenanceReleaseRouter.post('/',requirePermission('maintenance:planning:manage
  if(!parsed.success)return res.status(400).json({error:{code:'VALIDATION_ERROR',details:parsed.error.flatten().fieldErrors}});
  const source=await sourcePackage(parsed.data.maintenanceRecordId,auth.organizationId);
  if(!source)return res.status(404).json({error:{code:'MAINTENANCE_RECORD_NOT_FOUND',message:'A closed maintenance record in this organization is required.'}});
- const eligibility=evaluateReleaseEligibility({workOrderStatus:source.workOrder.status,tasks:source.record.tasks,evidence:source.evidence,materials:source.materials});
+ const eligibility=evaluateReleaseEligibility({workOrderStatus:source.workOrder.status,tasks:source.record.tasks,evidence:source.evidence,materials:source.materials,openDispositions:source.openDispositions});
  if(!eligibility.eligible)return res.status(409).json({error:{code:'RELEASE_NOT_ELIGIBLE',blockers:eligibility.blockers}});
  const certifier=await Membership.findOne({organizationId:auth.organizationId,userId:parsed.data.assignedCertifierId,status:'active'}).lean();
  if(!certifier||!['owner','admin','maintenance_manager'].includes(certifier.role))return res.status(400).json({error:{code:'INVALID_CERTIFIER',message:'Assigned certifier must be an active organization owner, admin or maintenance manager.'}});
