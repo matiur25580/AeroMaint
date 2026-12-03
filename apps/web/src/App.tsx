@@ -5,6 +5,7 @@ import { WorkOrderWorkspace } from './WorkOrderWorkspace.js';
 import { MaintenanceHistoryWorkspace } from './MaintenanceHistoryWorkspace.js';
 import { MaintenanceAlertsWorkspace } from './MaintenanceAlertsWorkspace.js';
 import { FindingDispositionWorkspace } from './FindingDispositionWorkspace.js';
+import { MaintenanceReleaseWorkspace } from './MaintenanceReleaseWorkspace.js';
 
 type AuthMode = 'login' | 'register';
 interface Session {
@@ -239,6 +240,7 @@ function App() {
           <WorkOrderWorkspace accessToken={session.accessToken} permissions={session.permissions} role={session.role} />
           <MaintenanceHistoryWorkspace accessToken={session.accessToken} />
           <FindingDispositionWorkspace accessToken={session.accessToken} canReview={session.permissions.includes('maintenance:planning:manage')} />
+          <MaintenanceReleaseWorkspace accessToken={session.accessToken} canManage={session.permissions.includes('maintenance:planning:manage')} userId={session.user.id} />
           {session.permissions.includes('maintenance:planning:manage') && <MaintenanceAlertsWorkspace accessToken={session.accessToken} />}
           <section className="section-heading">
             <div><div className="eyebrow">UPCOMING PRODUCT MODULES</div><h2>Operational roadmap</h2></div>

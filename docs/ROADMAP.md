@@ -125,6 +125,16 @@ Milestones are intentionally incremental. A capability is complete only after im
 - [x] Automated review-policy tests and security-boundary documentation
 - [ ] File-content verification, malware scanning, storage retention enforcement, maintenance release and airworthiness decisions remain out of scope
 
+## Milestone 13 — Internal maintenance release-to-service verification
+
+- [x] Tenant-scoped internal release review linked to immutable closed maintenance records and work orders
+- [x] Snapshot task completion, accepted evidence provenance and work-order material traceability
+- [x] Deterministic blockers for incomplete tasks, unaccepted/withdrawn evidence and active material reservations
+- [x] Assigned active manager-level certifier with separation from proposer and source work-order reviewer/closer
+- [x] Reasoned accepted/rejected/rework decisions, append-only events and optimistic concurrency
+- [x] Bounded review API, React workspace, policy tests and scope documentation
+- [ ] MongoDB-backed adversarial tenant, concurrent decision and browser workflow tests remain required
+
 ## Explicit non-goals
 
 No AI predictions, aircraft telemetry integrations, supplier scraping, aviation regulatory certification, electronic maintenance release, or production-readiness claims will be represented as implemented without dedicated engineering, validation, and domain review.

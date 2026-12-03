@@ -18,6 +18,7 @@ import { maintenanceHistoryRouter } from './routes/maintenance-history.routes.js
 import { maintenanceAlertsRouter } from './routes/maintenance-alerts.routes.js';
 import { findingDispositionsRouter } from './routes/finding-dispositions.routes.js';
 import { maintenanceEvidenceRouter } from './routes/maintenance-evidence.routes.js';
+import { maintenanceReleaseRouter } from './routes/maintenance-release.routes.js';
 
 export const app = express();
 app.disable('x-powered-by');
@@ -36,6 +37,7 @@ app.use('/api/v1/maintenance', maintenanceRouter);
 app.use('/api/v1/maintenance', maintenanceHistoryRouter);
 app.use('/api/v1/maintenance', maintenanceAlertsRouter);
 app.use('/api/v1/maintenance/evidence', maintenanceEvidenceRouter);
+app.use('/api/v1/maintenance/release-reviews', maintenanceReleaseRouter);
 app.use('/api/v1/finding-dispositions', findingDispositionsRouter);
 app.use('/api/v1/inspections', inspectionRouter);
 app.use('/api/v1/work-orders', workOrderRouter);
