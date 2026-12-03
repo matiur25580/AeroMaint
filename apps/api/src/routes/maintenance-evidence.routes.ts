@@ -5,7 +5,7 @@ import { authenticate } from '../middleware/authenticate.js';
 import { requirePermission } from '../middleware/authorize.js';
 import { MaintenanceRecord } from '../models/maintenance-record.model.js';
 import { MaintenanceEvidence } from '../models/maintenance-evidence.model.js';
-import { canWithdrawMaintenanceEvidence, EVIDENCE_CATEGORIES, validateMaintenanceEvidence } from '../services/maintenance-evidence.service.js';
+import { canReviewMaintenanceEvidence, canWithdrawMaintenanceEvidence, EVIDENCE_CATEGORIES, validateMaintenanceEvidence } from '../services/maintenance-evidence.service.js';
 export const maintenanceEvidenceRouter = Router();
 maintenanceEvidenceRouter.use(authenticate);
 const objectId = z.string().regex(/^[a-f\d]{24}$/i);
@@ -29,6 +29,22 @@ maintenanceEvidenceRouter.post('/', requirePermission('maintenance:write'), asyn
  const item=await MaintenanceEvidence.create({...parsed.data,organizationId:auth.organizationId,maintenanceRecordId:record._id,workOrderId:record.workOrderId,assetType:record.assetType,assetId:record.assetId,registeredBy:auth.userId,status:'active',events:[{type:'registered',note:'Evidence metadata registered against an immutable maintenance record.',actorId:auth.userId}]});
  res.status(201).json({data:{...item.toObject(),id:String(item._id),organizationId:undefined}});
 });
+
+maintenanceEvidenceRouter.patch('/:id/review', requirePermission('maintenance:planning:manage'), async (req,res) => {
+ const auth=req.auth;if(!auth)return;
+ if(!mongoose.isValidObjectId(req.params.id))return res.status(400).json({error:{code:'INVALID_ID',message:'Evidence id is invalid.'}});
+ const parsed=z.object({decision:z.enum(['accepted','rejected']),note:z.string().trim().min(12).max(1000)}).strict().safeParse(req.body);
+ if(!parsed.success)return res.status(400).json({error:{code:'VALIDATION_ERROR',details:parsed.error.flatten().fieldErrors}});
+ const item=await MaintenanceEvidence.findOne({_id:req.params.id,organizationId:auth.organizationId});
+ if(!item)return res.status(404).json({error:{code:'EVIDENCE_NOT_FOUND',message:'Evidence record not found.'}});
+ if(String(item.registeredBy)===auth.userId)return res.status(403).json({error:{code:'SEGREGATION_OF_DUTIES',message:'The registrant cannot review their own evidence record.'}});
+ if(!canReviewMaintenanceEvidence({status:item.status,reviewStatus:item.reviewStatus,registeredBy:String(item.registeredBy),reviewerId:auth.userId,note:parsed.data.note}))return res.status(409).json({error:{code:'INVALID_REVIEW_TRANSITION',message:'Only active, pending evidence can receive one independent review.'}});
+ const now=new Date();
+ const updated=await MaintenanceEvidence.findOneAndUpdate({_id:item._id,organizationId:auth.organizationId,status:'active',reviewStatus:'pending',registeredBy:{$ne:auth.userId}},{$set:{reviewStatus:parsed.data.decision,reviewedBy:auth.userId,reviewedAt:now,reviewNote:parsed.data.note},$push:{events:{type:'reviewed',decision:parsed.data.decision,note:parsed.data.note,actorId:auth.userId,at:now}}},{new:true,runValidators:true});
+ if(!updated)return res.status(409).json({error:{code:'CONCURRENT_UPDATE',message:'Evidence changed; reload and retry.'}});
+ res.json({data:updated});
+});
+
 maintenanceEvidenceRouter.patch('/:id/withdraw', requirePermission('maintenance:planning:manage'), async (req,res) => {
  const auth=req.auth;if(!auth)return;
  if(!mongoose.isValidObjectId(req.params.id))return res.status(400).json({error:{code:'INVALID_ID',message:'Evidence id is invalid.'}});
