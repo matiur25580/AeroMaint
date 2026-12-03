@@ -1,5 +1,5 @@
 import { Schema, model, models, type InferSchemaType, type Model } from 'mongoose';
-const eventSchema = new Schema({ type: { type: String, enum: ['registered','withdrawn'], required: true }, note: { type: String, trim: true, maxlength: 1000, required: true }, actorId: { type: Schema.Types.ObjectId, ref: 'User', required: true }, at: { type: Date, required: true, default: Date.now } }, { _id: false });
+const eventSchema = new Schema({ type: { type: String, enum: ['registered','reviewed','withdrawn'], required: true }, note: { type: String, trim: true, maxlength: 1000, required: true }, actorId: { type: Schema.Types.ObjectId, ref: 'User', required: true }, decision: { type: String, enum: ['accepted','rejected'], default: null }, at: { type: Date, required: true, default: Date.now } }, { _id: false });
 const schema = new Schema({
  organizationId: { type: Schema.Types.ObjectId, ref: 'Organization', required: true, immutable: true },
  maintenanceRecordId: { type: Schema.Types.ObjectId, ref: 'MaintenanceRecord', required: true, immutable: true },
@@ -19,6 +19,10 @@ const schema = new Schema({
  withdrawnBy: { type: Schema.Types.ObjectId, ref: 'User', default: null },
  withdrawnAt: { type: Date, default: null },
  withdrawalNote: { type: String, trim: true, maxlength: 1000, default: '' },
+ reviewStatus: { type: String, enum: ['pending','accepted','rejected'], default: 'pending' },
+ reviewedBy: { type: Schema.Types.ObjectId, ref: 'User', default: null },
+ reviewedAt: { type: Date, default: null },
+ reviewNote: { type: String, trim: true, maxlength: 1000, default: '' },
  events: { type: [eventSchema], default: [] },
 }, { timestamps: true, versionKey: false });
 schema.index({ organizationId: 1, maintenanceRecordId: 1, createdAt: -1 });
