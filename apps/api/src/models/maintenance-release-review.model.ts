@@ -1,6 +1,6 @@
 import { Schema, model, models, type InferSchemaType, type Model } from 'mongoose';
 
-const snapshotSchema = new Schema({ workOrderNumber:{type:String,required:true}, title:{type:String,required:true}, assetType:{type:String,enum:['aircraft','component'],required:true}, assetId:{type:Schema.Types.ObjectId,required:true}, tasks:{type:[Schema.Types.Mixed],default:[]}, evidence:{type:[Schema.Types.Mixed],default:[]}, materials:{type:[Schema.Types.Mixed],default:[]}, capturedAt:{type:Date,required:true} },{_id:false});
+const snapshotSchema = new Schema({ workOrderNumber:{type:String,required:true}, title:{type:String,required:true}, assetType:{type:String,enum:['aircraft','component'],required:true}, assetId:{type:Schema.Types.ObjectId,required:true}, tasks:{type:[Schema.Types.Mixed],default:[]}, evidence:{type:[Schema.Types.Mixed],default:[]}, materials:{type:[Schema.Types.Mixed],default:[]}, deferredItems:{type:[Schema.Types.Mixed],default:[]}, capturedAt:{type:Date,required:true} },{_id:false});
 const eventSchema = new Schema({ action:{type:String,enum:['proposed','accepted','rejected','rework_required','superseded'],required:true}, actorId:{type:Schema.Types.ObjectId,ref:'User',required:true}, rationale:{type:String,trim:true,required:true,maxlength:2000}, version:{type:Number,required:true}, occurredAt:{type:Date,required:true,default:Date.now} },{_id:false});
 const schema = new Schema({
  organizationId:{type:Schema.Types.ObjectId,ref:'Organization',required:true,immutable:true,index:true},
