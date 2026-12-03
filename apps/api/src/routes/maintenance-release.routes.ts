@@ -33,7 +33,7 @@ maintenanceReleaseRouter.get('/',requirePermission('maintenance:read'),async(req
  const auth=req.auth;if(!auth)return;
  const parsed=listSchema.safeParse(req.query);if(!parsed.success)return res.status(400).json({error:{code:'VALIDATION_ERROR',details:parsed.error.flatten().fieldErrors}});
  const filter:Record<string,unknown>={organizationId:auth.organizationId};if(parsed.data.status)filter.status=parsed.data.status;
- const [items,total]=await Promise.all([MaintenanceReleaseReview.find(filter).sort({createdAt:-1,_id:1}).skip((parsed.data.page-1)*parsed.data.limit).limit(parsed.data.limit).populate('proposerId','name email').populate('assignedCertifierId','name email').lean(),MaintenanceReleaseReview.countDocuments(filter)]);
+ const [items,total]=await Promise.all([MaintenanceReleaseReview.find(filter).sort({createdAt:-1,_id:1}).skip((parsed.data.page-1)*parsed.data.limit).limit(parsed.data.limit).lean(),MaintenanceReleaseReview.countDocuments(filter)]);
  res.json({data:items,meta:{page:parsed.data.page,limit:parsed.data.limit,total,pages:Math.ceil(total/parsed.data.limit)}});
 });
 maintenanceReleaseRouter.get('/:id',requirePermission('maintenance:read'),async(req,res)=>{
