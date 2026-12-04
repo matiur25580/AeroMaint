@@ -4,7 +4,7 @@
 
 AeroMaint is a TypeScript-first MERN application for aviation maintenance organizations, MRO providers, and fleet operators. The product is being built incrementally around aircraft and component records, maintenance planning, inspections, work orders, parts traceability, technician workflows, and auditable operational reporting.
 
-> **Project status:** Milestones 1–3 are implemented on stacked review branches. Milestone 3 passes GitHub Actions typecheck, lint, 26 automated tests, and production build. The milestone PRs remain subject to review and dependency-ordered merging. Independent security/domain validation and production operational hardening are still required; this project is not aviation-certified or a substitute for approved maintenance data and qualified personnel.
+> **Project status:** Milestones 1–13 have implementation increments on `main`, covering enterprise identity and tenancy, fleet registry, maintenance planning and execution, inventory traceability, maintenance history and alerts, inspection-finding governance, evidence provenance and independent evidence review, and an internal maintenance release-readiness review. The M13 workflow still requires database-backed adversarial tenant/concurrency tests and browser workflow validation. Independent security/domain validation and production operational hardening remain necessary. AeroMaint is not aviation-certified and is not a substitute for approved maintenance data or qualified personnel.
 
 ## Product vision
 
@@ -13,6 +13,10 @@ AeroMaint is a TypeScript-first MERN application for aviation maintenance organi
 - Parts, inventory, supplier records, and maintenance evidence references.
 - Technician assignments, approvals, operational dashboards, and audit history.
 - Organization-scoped access with explicit roles and permissions.
+
+## Research collaboration: AssetOpsBench / AAAI-27 Bridge B2
+
+AeroMaint has a proposed practitioner use case focused on evidence-grounded maintenance work-order drafting with human review gates. This is a research proposal only: no AI agent, live telemetry integration, benchmark adapter, or operational aviation deployment is currently claimed. See [the use-case proposal](docs/assetopsbench-bridge-b2.md) for the workflow, failure taxonomy, candidate evaluation measures, reproducibility plan, and safety boundaries.
 
 ## Technology
 
